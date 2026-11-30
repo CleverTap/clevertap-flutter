@@ -173,16 +173,26 @@ public class CleverTapPlugin implements ActivityAware, FlutterPlugin {
         CleverTapLaunchInstances.INSTANCE.create(appContext, launchConfigs);
     }
 
+    /**
+     * Runs {@code runnable} on the main thread, now or later, and never lets it crash the app.
+     *
+     * The catch must be INSIDE the posted runnable. A try around mainHandler.post only covers the
+     * posting: the runnable runs later, outside it. Example: events are sent from the emitter's
+     * worker thread, so the send is posted; the push primer's in-app carries an enum the Flutter
+     * codec cannot encode, and the uncaught IllegalArgumentException killed the app.
+     */
     public static void runOnMainThread(final Runnable runnable) {
-        try {
-            if (Looper.getMainLooper() == Looper.myLooper()) {
+        final Runnable guarded = () -> {
+            try {
                 runnable.run();
-            } else {
-                mainHandler.post(runnable);
+            } catch (Exception e) {
+                Log.e(TAG, "Exception while running on main thread", e);
             }
-        } catch (Exception e) {
-            Log.e(TAG, "Exception while running on main thread - ");
-            e.printStackTrace();
+        };
+        if (Looper.getMainLooper() == Looper.myLooper()) {
+            guarded.run();
+        } else {
+            mainHandler.post(guarded);
         }
     }
 }

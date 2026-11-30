@@ -2748,7 +2748,8 @@ class DartToNativePlatformCommunicator(
  * created (Android SDK 8.5.0 CleverTapAPI.deviceIDCreated -> CallbackManager.notifyCleverTapIDChanged).
  * Example: createInstance(B), then getCleverTapID() on B at once: the listener runs with B's ID, and
  * again a moment later. Flutter allows one reply per call, so the second reply threw
- * "Reply already submitted" (caught and logged by CleverTapPlugin.runOnMainThread).
+ * "Reply already submitted" (an uncaught exception, because the reply was posted to the main
+ * thread; CleverTapPlugin.runOnMainThread now catches it too).
  * Every call also asks to [remove] the listener, so the SDK does not keep it for the whole app run.
  */
 internal class SingleReplyCleverTapIDListener(
