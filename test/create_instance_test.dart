@@ -192,7 +192,7 @@ void main() {
   });
 
   test('setLibrary answered with success leaves no uncaught error', () async {
-    // The Phase 2 fix: native now always answers setLibrary with success. Before it, an app with
+    // Native now always answers setLibrary with success. Before it, an app with
     // no default Android account got an uncaught PlatformException from the unawaited call.
     messenger.setMockMethodCallHandler(channel, (call) async => null);
     final uncaught = <Object>[];

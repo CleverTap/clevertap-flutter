@@ -150,7 +150,7 @@ class InstanceRegistryTest {
         assertEquals(listOf("D" to flutter), source.stamped)
     }
 
-    // Phase 8: a launch account is wired in Application.onCreate, before Dart's setLibrary.
+    // A launch account (launch config) is wired in Application.onCreate, before Dart's setLibrary.
     // Before the fix it never got the version; now setLibrary stamps every account wired so far.
     @Test
     fun launchAccountWiredBeforeSetLibrary_isStampedWhenSetLibraryArrives() {

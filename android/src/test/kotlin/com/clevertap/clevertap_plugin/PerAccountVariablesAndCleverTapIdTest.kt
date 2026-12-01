@@ -9,8 +9,8 @@ import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Test
 
-/** Phase 6: per-account variables maps, and getCleverTapID answering once. */
-class Phase6FixesTest {
+/** Per-account variables maps, and getCleverTapID answering once. */
+class PerAccountVariablesAndCleverTapIdTest {
 
     @Test
     fun variables_defaultAccountKeepsTheOldMap_otherAccountsGetTheirOwn() {

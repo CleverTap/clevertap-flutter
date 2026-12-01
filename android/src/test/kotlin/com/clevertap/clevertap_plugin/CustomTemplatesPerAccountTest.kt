@@ -4,8 +4,8 @@ import io.flutter.plugin.common.MethodCall
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Phase 7: custom templates per account. */
-class Phase7TemplatesTest {
+/** Custom templates per account. */
+class CustomTemplatesPerAccountTest {
 
     // Dart has always sent customTemplateContextToString a map: {templateName: "Spin"}. The old
     // handler read the whole argument as a String, so the cast failed on every call.

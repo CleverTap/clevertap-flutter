@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** startEmission accepts the old String (static handlers, default account) and the Phase 4 map (a handle). */
+/** startEmission accepts the old String (static handlers, default account) and the {event, accountId} map (a handle). */
 class StartEmissionArgsTest {
 
     @Test

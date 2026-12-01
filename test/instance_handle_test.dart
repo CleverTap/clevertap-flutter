@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Phase 4: CleverTapInstance handles and their handlers.
+/// CleverTapInstance handles and their handlers.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =
@@ -193,7 +193,7 @@ void main() {
       (CleverTapInstance h, void Function(Object?) r) =>
           h.setCleverTapPushAmpPayloadReceivedHandler((m) => r(m))
     ],
-    // Phase 7: custom templates. The payload is the bare template name, as for the static handlers.
+    // Custom templates. The payload is the bare template name, as for the static handlers.
     [
       'customTemplatePresent',
       'Spin',
@@ -496,7 +496,7 @@ void main() {
     });
   });
 
-  group('Phase 5: methods on a handle', () {
+  group('methods on a handle', () {
     tearDown(
         () => messenger.setMockMethodCallHandler(dartToNative, (call) async {
               toNative.add(call);

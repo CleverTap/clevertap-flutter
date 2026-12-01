@@ -163,7 +163,7 @@ public class CleverTapPlugin implements ActivityAware, FlutterPlugin {
         final Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         if (Looper.getMainLooper() != Looper.myLooper()) {
             // The SDK creates accounts with an unlocked get-new-put and re-enters it on main, so
-            // creating off main can build two objects for one account (Phase 2). Moving the work to
+            // creating off main can build two objects for one account. Moving the work to
             // main avoids that, but the accounts are then not ready before the first activity.
             Log.e(TAG, "createLaunchInstances must be called on the main thread, in Application.onCreate(). "
                     + "Moving it to the main thread; a push that opened the app may be missed.");

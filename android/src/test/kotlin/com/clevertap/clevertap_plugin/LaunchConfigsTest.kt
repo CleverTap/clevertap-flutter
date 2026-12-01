@@ -4,8 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Phase 8: the per-account rules of the launch loop, with fake configs instead of the SDK. */
-class Phase8LaunchConfigsTest {
+/** Launch configs: the per-account rules of the launch loop, with fake configs instead of the SDK. */
+class LaunchConfigsTest {
 
     private data class Fake(val accountId: String?, val cleverTapID: String? = null, val customIds: Boolean = false)
 

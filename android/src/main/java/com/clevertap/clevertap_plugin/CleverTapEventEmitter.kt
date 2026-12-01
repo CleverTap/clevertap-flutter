@@ -42,7 +42,7 @@ import java.util.concurrent.Executors
  * default account's handler can never receive, or release, account B's events.
  *
  * Example: B's profileDidInitialize is held. Dart sets the default account's handler, which arms
- * the default: B's payload stays held. It is released when B is armed (Phase 4 handles), or
+ * the default: B's payload stays held. It is released when B's handle sets its handler, or
  * discarded by the 5-second reset.
  */
 object CleverTapEventEmitter {

@@ -61,7 +61,7 @@ internal object CleverTapLaunchInstances {
      * - A custom CleverTap ID while the config does not enable custom IDs: a warning that the SDK
      *   ignores the ID; the account is still created.
      * - Creation that throws or returns null: logged; the next account is still created. Example: a
-     *   duplicate custom template name throws inside creation (Phase 7), and must not crash app start.
+     *   duplicate custom template name throws inside creation, and must not crash app start.
      */
     fun <L : Any> createAll(
         launchConfigs: List<L?>,

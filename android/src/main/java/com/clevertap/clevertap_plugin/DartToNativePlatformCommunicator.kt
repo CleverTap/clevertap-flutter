@@ -813,7 +813,7 @@ class DartToNativePlatformCommunicator(
 
             "customTemplateContextToString" -> {
                 // Dart sends {templateName}. Reading the whole argument as a String threw a
-                // ClassCastException on every call, from the first version until Phase 7.
+                // ClassCastException on every call, in every released version up to 4.4.0.
                 val templateName = call.argument<String>(KEY_TEMPLATE_NAME_CC)
                 customTemplateContextToString(
                     call = call,
@@ -1317,7 +1317,7 @@ class DartToNativePlatformCommunicator(
             if (alreadyCreated) {
                 Log.w(TAG, "createInstance: account $accountId already exists in this app run; the new config was ignored. Restart the app to apply a new config.")
             }
-            // Stamps the wrapper name and version once per account (Phase 1 registry).
+            // Stamps the wrapper name and version once per account (CleverTapInstanceRegistry).
             CleverTapInstanceRegistry.resolve(context, accountId)
             result.success(accountId)
         }
@@ -1389,7 +1389,7 @@ class DartToNativePlatformCommunicator(
         // PushNotificationHandler.onMessageReceived -> getGlobalInstance). The old check answered an
         // error but did not return, so processNotification answered a second time on the executor
         // thread, where Flutter's "Reply already submitted" crashed the app on every push when there
-        // was no default account (since 739c475).
+        // was no default account (since plugin 3.3.1, which moved this work to the executor).
         Log.d(TAG, "renderNotification Android")
         // Check if we're on the main thread. Needed since plugins like FCM provide on message received on the main thread
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -1564,7 +1564,7 @@ class DartToNativePlatformCommunicator(
         if (instance != null) {
             // The listener registered on this account is its own proxy (CleverTapListenerProxy.attachTo),
             // and the SDK removes by identity. Passing the CleverTapListenerProxy object here removed
-            // nothing since Phase 3, so the events kept coming.
+            // nothing once each account got its own proxy, so the events kept coming.
             instance.unregisterPushPermissionNotificationResponseListener(
                 CleverTapListenerProxy.proxyFor(instance.accountId)
             )

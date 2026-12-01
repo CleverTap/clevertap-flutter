@@ -92,7 +92,7 @@ internal class InstanceRegistry<C, T : Any>(private val source: InstanceSource<C
 
     /**
      * Remembers the wrapper version and stamps it on every account wired so far. Accounts wired
-     * later get it in [resolve]. Why both: a launch account (Phase 8) is wired in
+     * later get it in [resolve]. Why both: a launch account (a launch config) is wired in
      * Application.onCreate, before Dart sends setLibrary. Example: B wired at 0.1 s, setLibrary at
      * 1.5 s: without this loop B never got the version.
      */

@@ -2,7 +2,7 @@ import 'package:clevertap_plugin/clevertap_plugin.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Phase 3: native sends every event as
+/// Native sends every event as
 /// `{__ctEnvelope: true, accountId, isDefault, payload}`. These tests send all 26 event names
 /// through the real codec and the real handler, and check that the static (default-account)
 /// handlers receive exactly what they received before the envelope existed.

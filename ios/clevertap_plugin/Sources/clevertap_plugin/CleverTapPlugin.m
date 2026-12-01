@@ -841,7 +841,7 @@ static CleverTapEncryptionLevel ctEncryptionLevelFromString(NSString *level) {
     if (alreadyCreated) {
         NSLog(@"CleverTapFlutter: createInstance: account %@ already exists in this app run; the new config was ignored. Restart the app to apply a new config.", accountId);
     }
-    // Stamps the wrapper name and version once per account (Phase 1 registry).
+    // Stamps the wrapper name and version once per account (resolveInstance:).
     [self resolveInstance:accountId];
     result(accountId);
 }

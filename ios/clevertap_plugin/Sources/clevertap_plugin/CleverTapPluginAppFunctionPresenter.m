@@ -26,7 +26,7 @@
 - (void)onPresent:(nonnull CTTemplateContext *)context {
     NSMutableDictionary *body = [NSMutableDictionary new];
     body[@"templateName"] = (context.templateName != nil) ? context.templateName : [NSMutableDictionary new];
-    // The function event, as on Android. Until Phase 7 this posted kCleverTapCustomTemplatePresent,
+    // The function event, as on Android. Up to plugin 4.4.0 this posted kCleverTapCustomTemplatePresent,
     // so on iOS an app function ran the template handler instead of the function handler.
     [[CleverTapPlugin sharedInstance] postNotificationWithName:kCleverTapCustomFunctionPresent andBody:body accountId:self.accountId];
 }

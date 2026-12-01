@@ -4,7 +4,7 @@ import 'package:clevertap_plugin/clevertap_plugin.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Phase 6: every per-account method on a CleverTapInstance handle sends exactly what the static
+/// Every per-account method on a CleverTapInstance handle sends exactly what the static
 /// CleverTapPlugin method sends, plus the handle's accountId.
 ///
 /// Example: CleverTapPlugin.profileIncrementValue('Points', 10) sends
@@ -147,7 +147,7 @@ void main() {
     ['getPushNotificationPermissionStatus', () => CleverTapPlugin.getPushNotificationPermissionStatus(), () => b.getPushNotificationPermissionStatus()],
     ['getVariants', () => CleverTapPlugin.getVariants(), () => b.getVariants()],
     ['fetchInApps', () => CleverTapPlugin.fetchInApps(), () => b.fetchInApps()],
-    // Phase 6, second part.
+    // Personalization, in-app and inbox controls, push primer, variables.
     ['enablePersonalization', () => CleverTapPlugin.enablePersonalization(), () => b.enablePersonalization()],
     ['disablePersonalization', () => CleverTapPlugin.disablePersonalization(), () => b.disablePersonalization()],
     ['suspendInAppNotifications', () => CleverTapPlugin.suspendInAppNotifications(), () => b.suspendInAppNotifications()],
@@ -164,7 +164,7 @@ void main() {
     ['defineFileVariable', () => CleverTapPlugin.defineFileVariable('banner'), () => b.defineFileVariable('banner')],
     ['getVariables', () => CleverTapPlugin.getVariables(), () => b.getVariables()],
     ['getVariable', () => CleverTapPlugin.getVariable('discount'), () => b.getVariable('discount')],
-    // Phase 7: custom templates.
+    // Custom templates.
     ['syncCustomTemplates', () => CleverTapPlugin.syncCustomTemplates(), () => b.syncCustomTemplates()],
     ['syncCustomTemplatesInProd', () => CleverTapPlugin.syncCustomTemplatesInProd(true), () => b.syncCustomTemplatesInProd(true)],
     ['customTemplateRunAction', () => CleverTapPlugin.customTemplateRunAction('Spin', 'go'), () => b.customTemplateRunAction('Spin', 'go')],
@@ -176,7 +176,7 @@ void main() {
     ['customTemplateContextToString', () => CleverTapPlugin.customTemplateContextToString('Spin'), () => b.customTemplateContextToString('Spin')],
   ];
 
-  group('Phase 6: each handle method = the static method + accountId', () {
+  group('each handle method = the static method + accountId', () {
     for (final c in cases) {
       test(c[0] as String, () async {
         await (c[1] as Future<Object?> Function())();
@@ -199,7 +199,7 @@ void main() {
     }
   });
 
-  group('Phase 6: methods whose static call sends a bare value', () {
+  group('methods whose static call sends a bare value', () {
     test('setLocale: static sends the string, the handle wraps it with accountId', () async {
       await CleverTapPlugin.setLocale(const Locale('en', 'US'));
       await b.setLocale(const Locale('en', 'US'));
@@ -213,11 +213,11 @@ void main() {
     });
   });
 
-  group('Phase 6: bare-value methods, second part', () {
+  group('bare-value methods: push permission, in-app resources, templates', () {
     for (final c in <List<Object>>[
       ['promptForPushNotification', true, () => CleverTapPlugin.promptForPushNotification(true), () => b.promptForPushNotification(true)],
       ['clearInAppResources', false, () => CleverTapPlugin.clearInAppResources(false), () => b.clearInAppResources(false)],
-      // Phase 7: the static call sends the bare template name.
+      // Custom templates: the static call sends the bare template name.
       ['customTemplateSetDismissed', 'Spin', () => CleverTapPlugin.customTemplateSetDismissed('Spin'), () => b.customTemplateSetDismissed('Spin')],
       ['customTemplateSetPresented', 'Spin', () => CleverTapPlugin.customTemplateSetPresented('Spin'), () => b.customTemplateSetPresented('Spin')],
     ]) {
@@ -389,7 +389,7 @@ void main() {
     });
   });
 
-  group('Phase 6: results', () {
+  group('results', () {
     test('a map result is cast exactly as by the static method', () async {
       expect(await b.getUserEventLog('E'), {'k': 'v'});
       expect(await b.getUserEventLog('E'), isA<Map<String, dynamic>>());
