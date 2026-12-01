@@ -1,5 +1,6 @@
 package com.clevertap.clevertap_plugin
 
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -12,7 +13,7 @@ import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 
 /**
- * Per-account events (Phase 3): the envelope, account-aware buffers, and one listener proxy per
+ * Per-account events: the envelope, account-aware buffers, and one listener proxy per
  * account.
  */
 class AccountEventsTest {
@@ -31,13 +32,27 @@ class AccountEventsTest {
     private fun payloadsOf(accountId: String?): List<Any?> =
         received().filter { it["accountId"] == accountId }.map { it["payload"] }
 
+    // The emitter is a singleton shared by every test class: what setUp replaces is put back in
+    // tearDown, so no other test sees these fakes.
+    private lateinit var savedSender: (CleverTapEvent, Any?) -> Unit
+    private lateinit var savedDefaultAccountId: () -> String?
+
     @Before
     fun setUp() {
+        savedSender = CleverTapEventEmitter.sender
+        savedDefaultAccountId = CleverTapEventEmitter.defaultAccountId
         CleverTapEventEmitter.sender = { _, envelope -> delivered.add(envelope as Map<*, *>) }
         CleverTapEventEmitter.defaultAccountId = { "DEF" }
         CleverTapEventEmitter.resetAllBuffers(true)
         CleverTapEventEmitter.awaitIdle()
         delivered.clear()
+    }
+
+    @After
+    fun tearDown() {
+        CleverTapEventEmitter.awaitIdle()
+        CleverTapEventEmitter.sender = savedSender
+        CleverTapEventEmitter.defaultAccountId = savedDefaultAccountId
     }
 
     @Test
@@ -73,7 +88,7 @@ class AccountEventsTest {
         assertEquals(listOf<Any?>("def-1", "def-2", "def-3"), payloadsOf("DEF"))
         assertTrue("B's events must not be released by the default's handler", payloadsOf("B").isEmpty())
 
-        CleverTapEventEmitter.startEmission(event, "B") // Phase 4: B's handle sets its handler
+        CleverTapEventEmitter.startEmission(event, "B") // B's handle sets its handler
         assertEquals("B's held events, in order", listOf<Any?>("b-1", "b-2", "b-3"), payloadsOf("B"))
     }
 

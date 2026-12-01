@@ -1,5 +1,6 @@
 package com.clevertap.clevertap_plugin
 
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -55,8 +56,15 @@ class CleverTapEventEmitterTest {
         }
     }
 
+    // The emitter is a singleton shared by every test class: what setUp replaces is put back in
+    // tearDown, so no other test sees these fakes.
+    private lateinit var savedSender: (CleverTapEvent, Any?) -> Unit
+    private lateinit var savedDefaultAccountId: () -> String?
+
     @Before
     fun setUp() {
+        savedSender = CleverTapEventEmitter.sender
+        savedDefaultAccountId = CleverTapEventEmitter.defaultAccountId
         // Everything Dart receives is an envelope; these tests check the payload inside it.
         CleverTapEventEmitter.sender = { event, envelope -> delivered.add(event to (envelope as Map<*, *>)["payload"]) }
         CleverTapEventEmitter.defaultAccountId = { null }
@@ -65,6 +73,13 @@ class CleverTapEventEmitterTest {
         CleverTapEventEmitter.awaitIdle()
         delivered.clear()
         threadFailures.clear()
+    }
+
+    @After
+    fun tearDown() {
+        CleverTapEventEmitter.awaitIdle()
+        CleverTapEventEmitter.sender = savedSender
+        CleverTapEventEmitter.defaultAccountId = savedDefaultAccountId
     }
 
     /**
