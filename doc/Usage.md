@@ -173,6 +173,18 @@ void inAppNotificationButtonClicked(Map<String, dynamic> map) {
 }
 ```
 
+#### On In App Shown
+
+Called each time an in-app is shown, on Android and iOS, with the in-app's data. The campaign ID is in `wzrk_id`.
+
+```Dart
+_clevertapPlugin.setCleverTapInAppNotificationShowHandler(inAppNotificationShow);
+
+void inAppNotificationShow(Map<String, dynamic> map) {
+    print("inAppNotificationShow called, campaign ID = ${map['wzrk_id']}");
+}
+```
+
 #### On Dismissed
 
 ```Dart
