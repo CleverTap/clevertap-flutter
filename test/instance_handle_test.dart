@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clevertap_plugin/clevertap_plugin.dart';
 import 'package:clevertap_plugin/src/platform.dart';
 import 'package:flutter/foundation.dart';
@@ -338,6 +340,39 @@ void main() {
         }
       ],
     ]);
+  });
+
+  // Event payloads can hold user data, and print also writes to the device log in release
+  // builds: the plugin prints them only when CleverTap debugging is on (level above 0).
+  test('event payloads are printed only when the debug level is above 0', () async {
+    final printed = <String>[];
+    Future<void> receive() => runZoned(
+        () => fromNative('profileDataUpdated',
+            envelope({'email': 'a@b.c'}, accountId: 'DEF', isDefault: true)),
+        zoneSpecification: ZoneSpecification(
+            print: (self, parent, zone, line) => printed.add(line)));
+    plugin.setCleverTapProfileSyncHandler((m) {});
+
+    await receive(); // default level
+    expect(printed.where((l) => l.contains('_platformCallHandler')), isEmpty);
+
+    await CleverTapPlugin.setDebugLevel(3); // Android verbose
+    await receive();
+    expect(printed.where((l) => l.contains('a@b.c')), hasLength(1));
+
+    await CleverTapPlugin.setDebugLevel(1); // iOS debug
+    await receive();
+    expect(printed.where((l) => l.contains('a@b.c')), hasLength(2));
+
+    await CleverTapPlugin.setDebugLevel(-1); // off
+    printed.clear();
+    await receive();
+    expect(printed.where((l) => l.contains('_platformCallHandler')), isEmpty);
+
+    await CleverTapPlugin.setDebugLevel(0);
+    printed.clear();
+    await receive();
+    expect(printed.where((l) => l.contains('_platformCallHandler')), isEmpty);
   });
 
   test('an unknown-account event reaches only the static handler', () async {

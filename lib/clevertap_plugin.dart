@@ -89,9 +89,20 @@ class CleverTapPlugin {
       new CleverTapPlugin._internal();
 
   factory CleverTapPlugin() {
-    print("CleverTapPlugin() called");
+    if (_logPayloads) print("CleverTapPlugin() called");
     return _clevertapPlugin;
   }
+
+  // The level last set through setDebugLevel. CleverTap levels: -1 off, 0 info (the SDK default);
+  // above that, Android has 2 debug and 3 verbose, iOS has 1 debug (it treats 3 as debug too).
+  static int _debugLevel = 0;
+
+  /// True when event payloads may be printed: only when CleverTap debugging is on (any level above
+  /// the default info level, 0), like the native SDK logs. Why: a payload can hold user data
+  /// (profile fields, push and in-app content), and `print` also writes to the device log in
+  /// release builds. Example: a release app that never calls setDebugLevel prints nothing; a QA
+  /// build that calls setDebugLevel(3) (or 1, the iOS debug level) prints every event.
+  static bool get _logPayloads => _debugLevel >= 1;
 
   static const libName = 'Flutter';
 
@@ -259,7 +270,9 @@ class CleverTapPlugin {
   }
 
   Future _platformCallHandler(MethodCall call) async {
-    print("_platformCallHandler call ${call.method} ${call.arguments}");
+    if (_logPayloads) {
+      print("_platformCallHandler call ${call.method} ${call.arguments}");
+    }
     // Open the envelope. The marker key keeps an app-defined payload that happens to contain
     // "accountId" or "payload" keys from being mistaken for one. A value without the marker is
     // treated as the default account's (a native path that does not wrap still works).
@@ -677,8 +690,16 @@ class CleverTapPlugin {
         .invokeMethod('markReadAllInboxMessage', {});
   }
 
-  /// Sets debug level to show logs on Android Studio/Xcode console
+  /// Sets debug level to show logs on Android Studio/Xcode console.
+  ///
+  /// When the level set here is above 0 (for example 3, or 1 on iOS), the plugin also prints each
+  /// event it receives from native, with its payload. At 0 (the default) or -1 it prints none.
+  ///
+  /// Only this method turns that printing on. A level set in native code (in `Application` or
+  /// `AppDelegate`), or an account's `logLevel` in its config, changes the native SDK logs but not
+  /// this printing.
   static Future<void> setDebugLevel(int value) async {
+    _debugLevel = value;
     return await _dartToNativeMethodChannel
         .invokeMethod('setDebugLevel', {'debugLevel': value});
   }
