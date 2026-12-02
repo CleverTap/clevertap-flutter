@@ -142,8 +142,6 @@ void main() {
     ['getProductConfigLong', () => CleverTapPlugin.getProductConfigLong('k'), () => b.getProductConfigLong('k')],
     // ignore: deprecated_member_use_from_same_package
     ['getProductConfigDouble', () => CleverTapPlugin.getProductConfigDouble('k'), () => b.getProductConfigDouble('k')],
-    // ignore: deprecated_member_use_from_same_package
-    ['resetProductConfig', () => CleverTapPlugin.resetProductConfig(), () => b.resetProductConfig()],
     ['getPushNotificationPermissionStatus', () => CleverTapPlugin.getPushNotificationPermissionStatus(), () => b.getPushNotificationPermissionStatus()],
     ['getVariants', () => CleverTapPlugin.getVariants(), () => b.getVariants()],
     ['fetchInApps', () => CleverTapPlugin.fetchInApps(), () => b.fetchInApps()],

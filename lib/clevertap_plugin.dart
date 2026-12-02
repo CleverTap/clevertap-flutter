@@ -2476,13 +2476,6 @@ class CleverTapInstance {
     return await _invoke('getDouble', {'key': key});
   }
 
-  ///Deletes all activated, fetched and defaults configs as well as all Product Config settings.
-  @Deprecated(
-      "This method is deprecated since version 1.7.0 and will be removed in the future versions of this SDK.")
-  Future<void> resetProductConfig() async {
-    return await _invoke('reset', {});
-  }
-
   ///Returns true if push permission is enabled.
   Future<bool?> getPushNotificationPermissionStatus() async {
     return await _invoke('getPushNotificationPermissionStatus', {});
