@@ -9,6 +9,13 @@
   * Adds launch configs, which create additional accounts natively at app start. Use them for any account that sends push notifications, so its push is shown and its tap reaches it even when the app was killed.
   * Custom templates and app functions work on every account. Definitions stay app-wide; each account presents its own.
 
+**Known limitations**
+* **[Android and iOS Platform]**
+  * An additional account created only from Dart with `createInstance` does not receive push notifications while the app is killed. Create such an account with a launch config (`CleverTapApplication.launchConfigs()` on Android, `applicationDidLaunchWithOptions:launchConfigs:` on iOS) so its push is shown and its tap reaches it on a cold start. See [Multi-Instance](doc/MultiInstance.md).
+* **[Android Platform]**
+  * A push tap that arrives while the app is in the background reaches the right account only if the host app forwards `onNewIntent` to it. See [Multi-Instance](doc/MultiInstance.md).
+  * Push Amplification is not auto-enabled for additional accounts. An account renders Push Amplification notifications only after its Push Amp handler is set (the app's opt-in), matching the native SDK.
+
 **API changes**
 * **[Android and iOS Platform]**
   * New API: `CleverTapPlugin.createInstance(CleverTapInstanceConfig config)` - Creates an additional account and returns its `CleverTapInstance` handle. Throws a `PlatformException` with code `EINVALID` (a config field is wrong) or `ECREATE` (the SDK could not create the account).
