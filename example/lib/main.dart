@@ -1886,24 +1886,30 @@ class _MyAppState extends State<MyApp> {
   // Calls on account B's handle reach account B only. Create it first ("Create Instance").
   CleverTapInstance get _instanceB => CleverTapPlugin.getInstance('TEST-ACC-B');
 
-  void instanceBRecordEvent() {
-    _instanceB.recordEvent('Instance B Event', {'source': 'example'});
-    showToast("Recorded 'Instance B Event' for TEST-ACC-B");
-    print("MI -> TEST-ACC-B: recordEvent 'Instance B Event'");
+  // Awaits the call, so success is shown only after native has handled it, and a failure is
+  // shown instead of success.
+  Future<void> _callOnB(String what, Future<void> Function() call) async {
+    try {
+      await call();
+      showToast("TEST-ACC-B: $what");
+      print("MI -> TEST-ACC-B: $what");
+    } on PlatformException catch (e) {
+      showToast("TEST-ACC-B: $what failed: ${e.message}");
+      print("MI -> TEST-ACC-B: $what -> PlatformException(${e.code}, ${e.message})");
+    }
   }
+
+  void instanceBRecordEvent() => _callOnB("recordEvent 'Instance B Event'",
+      () => _instanceB.recordEvent('Instance B Event', {'source': 'example'}));
 
   void instanceBUserLogin() {
     final identity = 'b-user-${Random().nextInt(100000)}';
-    _instanceB.onUserLogin({'Identity': identity, 'Name': 'B User'});
-    showToast("TEST-ACC-B: onUserLogin $identity");
-    print("MI -> TEST-ACC-B: onUserLogin $identity");
+    _callOnB("onUserLogin $identity",
+        () => _instanceB.onUserLogin({'Identity': identity, 'Name': 'B User'}));
   }
 
-  void instanceBProfileSet() {
-    _instanceB.profileSet({'Plan': 'gold'});
-    showToast("TEST-ACC-B: profileSet Plan = gold");
-    print("MI -> TEST-ACC-B: profileSet Plan = gold");
-  }
+  void instanceBProfileSet() =>
+      _callOnB("profileSet Plan = gold", () => _instanceB.profileSet({'Plan': 'gold'}));
 
   void instanceBGetCleverTapID() async {
     final id = await _instanceB.getCleverTapID();
@@ -1911,13 +1917,16 @@ class _MyAppState extends State<MyApp> {
     print("MI -> TEST-ACC-B: getCleverTapID $id");
   }
 
+  // initializeInbox answers before the inbox is ready on both platforms, so the count is read
+  // in the inboxDidInitialize handler, set before the call.
   void instanceBInbox() async {
-    _instanceB.setCleverTapInboxDidInitializeHandler(
-        () => print("MI -> TEST-ACC-B: inboxDidInitialize"));
+    _instanceB.setCleverTapInboxDidInitializeHandler(() async {
+      final count = await _instanceB.getInboxMessageCount();
+      showToast("TEST-ACC-B inbox: $count messages");
+      print("MI -> TEST-ACC-B: inboxDidInitialize, getInboxMessageCount $count");
+    });
     await _instanceB.initializeInbox();
-    final count = await _instanceB.getInboxMessageCount();
-    showToast("TEST-ACC-B inbox: $count messages");
-    print("MI -> TEST-ACC-B: initializeInbox, getInboxMessageCount $count");
+    print("MI -> TEST-ACC-B: initializeInbox sent");
   }
 
   void variablesInBothAccounts() async {
