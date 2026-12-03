@@ -99,13 +99,20 @@ Only `accountId` and `accountToken` are required. A setting left `null` keeps th
 | `disableAppLaunchedEvent` | `bool?` | Do not send App Launched for this account. |
 | `encryptionLevel` | `CleverTapEncryptionLevel?` | `none`, `medium` (personal data only), `high` (all data). |
 | `encryptionInTransit` | `bool?` | Encrypt the network payload. |
-| `useCustomCleverTapId`, `cleverTapId` | `bool?`, `String?` | Use your own CleverTap ID. Give both together, or neither. The SDK checks the ID: 1 to 64 characters, letters, digits and `= \| < > ; + . ( ) ! : $ @ _ -`. An invalid ID (for example `user#42`) is replaced by an error CleverTap ID, and the SDK logs why. |
+| `useCustomCleverTapId`, `cleverTapId` | `bool?`, `String?` | Use your own CleverTap ID. A `cleverTapId` needs `useCustomCleverTapId: true`, and `true` needs a `cleverTapId`. Without an ID, leave the flag out or pass `false`. A blank `cleverTapId` (empty or only spaces) counts as not given: with `false` the account is created without a custom ID, and with `true` `createInstance` throws `EINVALID`. The SDK checks the ID: 1 to 64 characters, letters, digits and `= \| < > ; + . ( ) ! : $ @ _ -`. An invalid ID (for example `user#42`) is replaced by an error CleverTap ID, and the SDK logs why. |
 | `android` | `CleverTapAndroidConfig?` | `useGoogleAdId`, `backgroundSync`, `pushProviders` (`CleverTapPushProvider`). Ignored on iOS. |
 | `ios` | `CleverTapIosConfig?` | `disableIDFV`, `enableFileProtection`. Ignored on Android. |
 
 #### Calling it twice
 
-`createInstance` for an account that already exists returns the same account and **ignores the new config**. A native warning says so. A new config takes effect on the next app launch.
+`createInstance` for an account that already exists returns the same account and **ignores the new config**. The ignored call is not saved for later. The plugin usually logs a native warning, but only for accounts it created or wired itself: an account that native app code created on its own gets no warning. So do not rely on the warning to tell whether a config applied.
+
+To change an account's config, change the place that creates it **first** in an app run, then restart the app:
+
+| How the account is created | Change this |
+|---|---|
+| Dart, with `createInstance` | The config passed to the first `createInstance` call for that account in each app run |
+| A launch config | The native launch config (`CleverTapApplication.launchConfigs()` on Android, `applicationDidLaunchWithOptions:launchConfigs:` on iOS). It runs before Dart on every launch, so a Dart `createInstance` config for this account is never used. |
 
 | Call | Result |
 |---|---|
@@ -273,7 +280,7 @@ A handle has the same 20 handler setters as `CleverTapPlugin` (for example `setC
 
 **Set each account's handlers when the app starts.** Events that arrive before a handler is set are not kept for long:
 
-- Android holds early events until that account's handler is set, but discards them 5 seconds after the first screen opens.
+- Android holds some early events until that account's handler is set, and discards them 5 seconds after the first screen opens. These are: profile initialized, push clicked, in-app shown, dismissed and button clicked, inbox initialized, display units loaded, feature flags updated, product config initialized, Push Amplification payload, and custom template and app function present. Other events, such as inbox messages updated, inbox message and button taps, push permission response, profile sync, product config fetched and activated, and custom template close, are sent at once. If no handler is set yet, they are dropped, and setting a handler later does not bring them back. (Variables callbacks are tied to their registration, so they never arrive early.) After those 5 seconds nothing is held for the rest of the app run: an account created later (for example 10 seconds after start) gets every early event at once, and an event that arrives before its handler is set is dropped.
 - iOS does not hold them: an event that arrives before the handler is set is dropped (a log line names it).
 
 -----------
@@ -339,7 +346,7 @@ Forwarding every tap to the default account loses B's taps: the default account 
 |---|---|
 | `createInstance`, or a launch config, must be the **first** thing that touches an account in every app run. | A handle call before it finds no account: values throw `CleverTap instance not found for accountId: X`, void calls do nothing. |
 | Launch-config accounts: use `getInstance` only. | A Dart config passed to `createInstance` is ignored, so a difference between the two configs stays hidden. |
-| `createInstance` twice in the same run returns the existing account and ignores the new config. | You think the new config applied. It did not; it applies at the next launch. |
+| `createInstance` twice in the same run returns the existing account and ignores the new config. | You think the new config applied. It did not. Change the config that creates the account first in each run (the first `createInstance`, or the native launch config), then restart. See [Calling it twice](#calling-it-twice). |
 | `cleverTapId` and `useCustomCleverTapId: true` go together. | `createInstance` throws `EINVALID`. |
 | Accounts that send push should be launch-config accounts. | A `createInstance`-only account misses its pushes while the app is killed. |
 | Set each account's handlers when the app starts. | Early events (for example the push that opened the app) are dropped. |

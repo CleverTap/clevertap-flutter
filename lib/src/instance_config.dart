@@ -120,9 +120,10 @@ class CleverTapInstanceConfig {
   final CleverTapEncryptionLevel? encryptionLevel;
   final bool? encryptionInTransit;
 
-  /// Set to `true` when you supply [cleverTapId]. The two must be given together, or both left
-  /// out; otherwise `createInstance` fails with `EINVALID`. The native SDKs would otherwise
-  /// ignore the ID (flag missing) or give the account an error device ID (ID missing).
+  /// Set to `true` when you supply [cleverTapId]. A [cleverTapId] needs `true`, and `true` needs a
+  /// [cleverTapId]; otherwise `createInstance` fails with `EINVALID`. Without an ID, leave this
+  /// out or pass `false`. The native SDKs would otherwise ignore the ID (flag missing) or give the
+  /// account an error device ID (ID missing).
   final bool? useCustomCleverTapId;
 
   /// Your own CleverTap ID for this account's user. Only used at creation.

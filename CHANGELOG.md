@@ -5,7 +5,7 @@
 **What's new**
 
 * **[Android and iOS Platform]**
-  * Adds multi-instance support: one app can send to several CleverTap accounts at the same time. `CleverTapPlugin` keeps using the default account from `AndroidManifest.xml` / `Info.plist`, exactly as before. Each additional account gets a `CleverTapInstance` handle with the same methods and event handlers, and every call and event on a handle belongs to that account only. See [Multi-Instance](doc/MultiInstance.md).
+  * Adds multi-instance support: one app can send to several CleverTap accounts at the same time. `CleverTapPlugin` keeps using the default account from `AndroidManifest.xml` / `Info.plist`, exactly as before. Each additional account gets a `CleverTapInstance` handle with the account methods and event handlers (for example `recordEvent`, `onUserLogin`, inbox, variables), and every call and event on a handle belongs to that account only. App-wide methods such as `createNotification`, `registerForPush` and `setDebugLevel` stay on `CleverTapPlugin`. See [Multi-Instance](doc/MultiInstance.md).
   * Adds launch configs, which create additional accounts natively at app start. Use them for any account that sends push notifications, so its push is shown and its tap reaches it even when the app was killed.
   * Custom templates and app functions work on every account. Definitions stay app-wide; each account presents its own.
 
