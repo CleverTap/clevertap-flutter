@@ -1,6 +1,6 @@
 ## CHANGE LOG
 
-### Version 4.5.0 *(2 December 2026)*
+### Version 4.5.0 *(3 December 2026)*
 -------------------------------------------
 **What's new**
 
