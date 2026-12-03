@@ -126,7 +126,10 @@ class CleverTapPlugin {
   /// ```
   ///
   /// Calling it again with the same `accountId` returns the same account. The new config is
-  /// ignored for the rest of the app run (a native warning says so).
+  /// ignored, and the call is not saved for later. The plugin usually logs a native warning, but
+  /// not for an account that native app code created on its own, so do not rely on the warning
+  /// to tell whether a config applied. To change a config, change the first `createInstance`
+  /// call for that account in each app run (or the native launch config), then restart.
   ///
   /// Throws a [PlatformException]:
   /// - `EINVALID`: the config is not acceptable, for example an empty `accountId`. The message
