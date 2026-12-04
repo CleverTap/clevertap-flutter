@@ -25,21 +25,21 @@
             //For CleverTap Android SDK v3.6.4 and above add the following -
             implementation 'com.android.installreferrer:installreferrer:2.2'
             
-            //Optional ExoPlayer/AndroidX Media3 Libraries for Audio/Video Inbox Messages. Audio/Video messages will be dropped without these dependencies
-            implementation 'com.google.android.exoplayer:exoplayer:2.19.1'
-            implementation 'com.google.android.exoplayer:exoplayer-hls:2.19.1'
-            implementation 'com.google.android.exoplayer:exoplayer-ui:2.19.1'
+            //Optional AndroidX Media3 Libraries for Audio/Video In-Apps and Inbox Messages. Audio/Video messages will be dropped without these dependencies
+            implementation 'androidx.media3:media3-exoplayer:1.4.0'
+            implementation 'androidx.media3:media3-exoplayer-hls:1.4.0'
+            implementation 'androidx.media3:media3-ui:1.4.0'
     ```
 
-    ###### <a name="migrateExoplayer"></a> Migrating from `Exoplayer` to `AndroidX Media3` (Optional)
+    ###### <a name="migrateExoplayer"></a> Migrating from `Exoplayer` to `AndroidX Media3` (Required from v5.0.0)
 
-    Clevertap Flutter SDK supports `AndroidX Media3` from `v2.5.0+` to replace the deprecated `ExoPlayer` libraries. For migration change the following dependencies.
+    From `v5.0.0` (CleverTap Android SDK `v9.0.0`), `ExoPlayer` is no longer supported: without `AndroidX Media3`, video and audio In-Apps are not shown and App Inbox messages with video or audio are removed from the device. Replace the following dependencies.
 
     |         Old Dependency | New Dependency      |
     |-----------------------:|:--------------------|
-    |     `com.google.android.exoplayer:exoplayer:2.19.1` | `androidx.media3:media3-exoplayer:1.1.1`     |
-    | `com.google.android.exoplayer:exoplayer-hls:2.19.1` | `androidx.media3:media3-exoplayer-hls:1.1.1` |
-    |  `com.google.android.exoplayer:exoplayer-ui:2.19.1` | `androidx.media3:media3-ui:1.1.1`  |
+    |     `com.google.android.exoplayer:exoplayer:2.19.1` | `androidx.media3:media3-exoplayer:1.4.0`     |
+    | `com.google.android.exoplayer:exoplayer-hls:2.19.1` | `androidx.media3:media3-exoplayer-hls:1.4.0` |
+    |  `com.google.android.exoplayer:exoplayer-ui:2.19.1` | `androidx.media3:media3-ui:1.4.0`  |
 
 
 
