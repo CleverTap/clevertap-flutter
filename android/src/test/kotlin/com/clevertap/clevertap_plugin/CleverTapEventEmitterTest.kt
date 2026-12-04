@@ -1,221 +1,251 @@
 package com.clevertap.clevertap_plugin
 
-import io.flutter.plugin.common.BinaryMessenger
-import io.flutter.plugin.common.MethodCall
-import io.flutter.plugin.common.MethodChannel
-import io.flutter.plugin.common.StandardMethodCodec
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import java.nio.ByteBuffer
+import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 /**
- * Buffering lets the plugin hold native events until the Dart listener is ready.
+ * JVM tests for the event buffers in [CleverTapEventEmitter].
  *
- * A real MethodChannel backed by a fake BinaryMessenger is registered as the
- * "native to Dart" channel. Every event that reaches Dart is decoded from the
- * bytes actually sent, so these tests assert exactly what Dart would receive.
+ * On a device, emits arrive on the native SDK's callback threads (main, or a background
+ * executor - for example profileDidInitialize after onUserLogin) while startEmission and the
+ * 5-second reset run on the main thread. These tests play both roles on plain JVM threads,
+ * then call [CleverTapEventEmitter.awaitIdle] so the emitter has finished before asserting.
+ *
+ * Regression guards:
+ *  - B1 (same crash as SDK-6021 in React Native): an unsynchronized LinkedList add racing a
+ *    drain threw NoSuchElementException. [emitRace_50kPayloads_deliveredExactlyOnce]
+ *  - B2: an event emitted between "flush" and "disable" stayed in a disabled buffer and was
+ *    lost. [startEmission_eventDuringFlush_isNotLost]
+ *  - Order: a handler set mid-stream must not let events reach Dart out of order.
+ *    [deliveredInEmitOrder_evenWhenHandlerAttachesMidStream]
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class CleverTapEventEmitterTest {
 
-    private class RecordingMessenger : BinaryMessenger {
-        val sent = mutableListOf<MethodCall>()
-        var failOnSend = false
+    private val bufferableEvent = CleverTapEvent.CLEVERTAP_PROFILE_DID_INITIALIZE
+    private val otherBufferableEvent = CleverTapEvent.CLEVERTAP_IN_APP_NOTIFICATION_DISMISSED
+    private val nonBufferableEvent = CleverTapEvent.CLEVERTAP_ON_VARIABLES_CHANGED
 
-        override fun send(channel: String, message: ByteBuffer?) = send(channel, message, null)
+    /** Everything the emitter handed to Dart, in delivery order. */
+    private val delivered = CopyOnWriteArrayList<Pair<CleverTapEvent, Any?>>()
 
-        override fun send(channel: String, message: ByteBuffer?, callback: BinaryMessenger.BinaryReply?) {
-            if (failOnSend) throw RuntimeException("boom")
-            message!!.rewind()
-            sent.add(StandardMethodCodec.INSTANCE.decodeMethodCall(message))
-        }
+    /** Exceptions thrown on any helper thread (a crash on a device). */
+    private val threadFailures = Collections.synchronizedList(mutableListOf<Throwable>())
 
-        override fun setMessageHandler(channel: String, handler: BinaryMessenger.BinaryMessageHandler?) {}
+    /** The first helper-thread failure with the top of its stack, for assertion messages. */
+    private fun failuresText(): String = threadFailures.firstOrNull()?.let { t ->
+        "${threadFailures.size} failure(s), first: $t at ${t.stackTrace.take(4).joinToString(" <- ")}"
+    } ?: "none"
+
+    private fun deliveredPayloads(event: CleverTapEvent): List<Any?> {
+        CleverTapEventEmitter.awaitIdle()
+        return delivered.filter { it.first == event }.map { it.second }
     }
 
-    // bufferable / non-bufferable examples from CleverTapEvent
-    private val bufferable = CleverTapEvent.CLEVERTAP_IN_APP_NOTIFICATION_SHOWED // "inAppNotificationShow"
-    private val bufferableName = "inAppNotificationShow"
-    private val immediate = CleverTapEvent.CLEVERTAP_PROFILE_SYNC // "profileDataUpdated"
-    private val immediateName = "profileDataUpdated"
+    private fun recordingThread(block: () -> Unit): Thread = thread(start = false) {
+        try {
+            block()
+        } catch (t: Throwable) {
+            threadFailures.add(t)
+        }
+    }
 
-    private lateinit var messenger: RecordingMessenger
-
-    private fun names() = messenger.sent.map { it.method }
-    private fun args() = messenger.sent.map { it.arguments }
+    // The emitter is a singleton shared by every test class: what setUp replaces is put back in
+    // tearDown, so no other test sees these fakes.
+    private lateinit var savedSender: (CleverTapEvent, Any?) -> Unit
+    private lateinit var savedDefaultAccountId: () -> String?
 
     @Before
     fun setUp() {
-        messenger = RecordingMessenger()
-        CleverTapPlugin.nativeToDartMethodChannelSet.clear()
-        CleverTapPlugin.nativeToDartMethodChannelSet.add(
-            MethodChannel(messenger, "clevertap_plugin/native_to_dart")
-        )
-        CleverTapEventEmitter.resetAllBuffers(enableBuffers = true)
+        savedSender = CleverTapEventEmitter.sender
+        savedDefaultAccountId = CleverTapEventEmitter.defaultAccountId
+        // Everything Dart receives is an envelope; these tests check the payload inside it.
+        CleverTapEventEmitter.sender = { event, envelope -> delivered.add(event to (envelope as Map<*, *>)["payload"]) }
+        CleverTapEventEmitter.defaultAccountId = { null }
+        // The emitter is a singleton object: start every test with clean, enabled buffers.
+        CleverTapEventEmitter.resetAllBuffers(true)
+        CleverTapEventEmitter.awaitIdle()
+        delivered.clear()
+        threadFailures.clear()
     }
 
     @After
     fun tearDown() {
-        CleverTapPlugin.nativeToDartMethodChannelSet.clear()
-        CleverTapEventEmitter.resetAllBuffers(enableBuffers = true)
+        CleverTapEventEmitter.awaitIdle()
+        CleverTapEventEmitter.sender = savedSender
+        CleverTapEventEmitter.defaultAccountId = savedDefaultAccountId
     }
 
+    /**
+     * B1: four producer threads (the SDK callbacks) emit 50,000 unique payloads while the test
+     * thread (Dart setting its handler, on main) calls startEmission. Every payload must reach
+     * Dart exactly once and nothing may throw.
+     */
     @Test
-    fun `bufferable event is held while buffering is enabled`() {
-        CleverTapEventEmitter.emit(bufferable, mapOf("a" to 1))
+    fun emitRace_50kPayloads_deliveredExactlyOnce() {
+        val producers = 4
+        val perProducer = 12_500
+        val go = CountDownLatch(1)
+        val threads = (0 until producers).map { p ->
+            recordingThread {
+                go.await()
+                for (i in 0 until perProducer) {
+                    CleverTapEventEmitter.emit(bufferableEvent, p * perProducer + i)
+                }
+            }
+        }
+        threads.forEach { it.start() }
+        go.countDown()
+        try {
+            // Let some payloads be buffered, then attach mid-stream.
+            Thread.sleep(2)
+            CleverTapEventEmitter.startEmission(bufferableEvent)
+        } catch (t: Throwable) {
+            threadFailures.add(t)
+        }
+        threads.forEach { it.join() }
 
-        assertTrue("nothing should reach Dart yet", messenger.sent.isEmpty())
+        assertTrue("threads threw: ${failuresText()}", threadFailures.isEmpty())
+        val received = deliveredPayloads(bufferableEvent)
+        assertEquals("delivered count", producers * perProducer, received.size)
+        assertEquals("duplicates found", received.size, received.toSet().size)
     }
 
+    /**
+     * B2: replay the moment between "flush" and "disable" 300 times. Payloads emitted while
+     * startEmission runs must still be delivered.
+     */
     @Test
-    fun `flush delivers buffered events in order with the mapped name`() {
-        CleverTapEventEmitter.emit(bufferable, "first")
-        CleverTapEventEmitter.emit(bufferable, "second")
+    fun startEmission_eventDuringFlush_isNotLost() {
+        repeat(300) { round ->
+            CleverTapEventEmitter.resetAllBuffers(true)
+            CleverTapEventEmitter.awaitIdle()
+            delivered.clear()
 
-        CleverTapEventEmitter.flushBuffer(bufferable)
+            repeat(100) { CleverTapEventEmitter.emit(bufferableEvent, "held-$it") }
+            val go = CountDownLatch(1)
+            val producer = recordingThread {
+                go.await()
+                repeat(100) { CleverTapEventEmitter.emit(bufferableEvent, "live-$it") }
+            }
+            producer.start()
+            go.countDown()
+            try {
+                CleverTapEventEmitter.startEmission(bufferableEvent)
+            } catch (t: Throwable) {
+                threadFailures.add(t)
+            }
+            producer.join()
 
-        assertEquals(listOf(bufferableName, bufferableName), names())
-        assertEquals(listOf<Any?>("first", "second"), args())
+            assertTrue("round $round threw: ${failuresText()}", threadFailures.isEmpty())
+            assertEquals("round $round delivered", 200, deliveredPayloads(bufferableEvent).size)
+        }
     }
 
+    /**
+     * One producer emits 0..999 in order while the handler attaches mid-stream. Dart must
+     * receive exactly 0..999, in that order, in every round.
+     */
     @Test
-    fun `flush empties the buffer so a second flush sends nothing`() {
-        CleverTapEventEmitter.emit(bufferable, "once")
-        CleverTapEventEmitter.flushBuffer(bufferable)
-        CleverTapEventEmitter.flushBuffer(bufferable)
+    fun deliveredInEmitOrder_evenWhenHandlerAttachesMidStream() {
+        val expected = (0 until 1_000).toList()
+        repeat(300) { round ->
+            CleverTapEventEmitter.resetAllBuffers(true)
+            CleverTapEventEmitter.awaitIdle()
+            delivered.clear()
 
-        assertEquals(listOf<Any?>("once"), args())
+            val go = CountDownLatch(1)
+            val producer = recordingThread {
+                go.await()
+                expected.forEach { CleverTapEventEmitter.emit(bufferableEvent, it) }
+            }
+            producer.start()
+            go.countDown()
+            try {
+                CleverTapEventEmitter.startEmission(bufferableEvent)
+            } catch (t: Throwable) {
+                threadFailures.add(t)
+            }
+            producer.join()
+
+            assertTrue("round $round threw: ${failuresText()}", threadFailures.isEmpty())
+            assertEquals("round $round order", expected, deliveredPayloads(bufferableEvent))
+        }
     }
 
+    /** Before any handler: held. After startEmission: held ones first, then live ones. */
     @Test
-    fun `flushing an empty buffer sends nothing`() {
-        CleverTapEventEmitter.flushBuffer(bufferable)
+    fun startEmission_sendsHeldThenLive() {
+        CleverTapEventEmitter.emit(bufferableEvent, "a")
+        CleverTapEventEmitter.emit(bufferableEvent, "b")
+        assertEquals(emptyList<Any?>(), deliveredPayloads(bufferableEvent))
 
-        assertTrue(messenger.sent.isEmpty())
+        CleverTapEventEmitter.startEmission(bufferableEvent)
+        CleverTapEventEmitter.emit(bufferableEvent, "c")
+        assertEquals(listOf("a", "b", "c"), deliveredPayloads(bufferableEvent))
     }
 
+    /** The 5-second valve DISCARDS what is held (same as before), then events go live. */
     @Test
-    fun `non bufferable event is sent immediately`() {
-        CleverTapEventEmitter.emit(immediate, "now")
+    fun resetAllBuffers_discardsHeld_thenSendsLive() {
+        CleverTapEventEmitter.emit(bufferableEvent, "a")
+        CleverTapEventEmitter.emit(bufferableEvent, "b")
+        CleverTapEventEmitter.resetAllBuffers(false)
+        assertEquals(emptyList<Any?>(), deliveredPayloads(bufferableEvent))
 
-        assertEquals(listOf(immediateName), names())
-        assertEquals(listOf<Any?>("now"), args())
+        CleverTapEventEmitter.emit(bufferableEvent, "c")
+        assertEquals(listOf("c"), deliveredPayloads(bufferableEvent))
     }
 
+    /** Non-bufferable events (for example variables) are never held. */
     @Test
-    fun `map params arrive in Dart intact`() {
-        CleverTapEventEmitter.emit(immediate, mapOf("k" to "v", "n" to 3))
-
-        assertEquals(mapOf("k" to "v", "n" to 3), messenger.sent.single().arguments)
+    fun nonBufferable_sentImmediately() {
+        CleverTapEventEmitter.emit(nonBufferableEvent, mapOf("discount" to 10))
+        assertEquals(listOf(mapOf("discount" to 10)), deliveredPayloads(nonBufferableEvent))
     }
 
+    /** profileDidInitialize can carry a null id; null must still be delivered as null. */
     @Test
-    fun `disabling a buffer makes later events go out immediately`() {
-        CleverTapEventEmitter.disableBuffer(bufferable)
-
-        CleverTapEventEmitter.emit(bufferable, "live")
-
-        assertEquals(listOf<Any?>("live"), args())
+    fun nullPayload_isDeliveredAsNull() {
+        CleverTapEventEmitter.emit(bufferableEvent, null)
+        CleverTapEventEmitter.startEmission(bufferableEvent)
+        assertEquals(listOf<Any?>(null), deliveredPayloads(bufferableEvent))
     }
 
+    /** startEmission for one event must not release another event's held payloads. */
     @Test
-    fun `events buffered before disable are still delivered on flush`() {
-        CleverTapEventEmitter.emit(bufferable, "early")
-        CleverTapEventEmitter.disableBuffer(bufferable)
-        CleverTapEventEmitter.emit(bufferable, "late")
+    fun startEmission_onlyAffectsItsOwnEvent() {
+        CleverTapEventEmitter.emit(bufferableEvent, "profile")
+        CleverTapEventEmitter.emit(otherBufferableEvent, "dismissed")
 
-        // "late" went out directly, "early" is still waiting
-        assertEquals(listOf<Any?>("late"), args())
+        CleverTapEventEmitter.startEmission(bufferableEvent)
+        assertEquals(listOf("profile"), deliveredPayloads(bufferableEvent))
+        assertEquals(emptyList<Any?>(), deliveredPayloads(otherBufferableEvent))
 
-        CleverTapEventEmitter.flushBuffer(bufferable)
-        assertEquals(listOf<Any?>("late", "early"), args())
+        CleverTapEventEmitter.startEmission(otherBufferableEvent)
+        assertEquals(listOf("dismissed"), deliveredPayloads(otherBufferableEvent))
     }
 
+    /** A sender that throws must not stop later events (the emitter keeps working). */
     @Test
-    fun `re-enabling a buffer buffers again`() {
-        CleverTapEventEmitter.disableBuffer(bufferable)
-        CleverTapEventEmitter.enableBuffer(bufferable)
-
-        CleverTapEventEmitter.emit(bufferable, "held")
-
-        assertTrue(messenger.sent.isEmpty())
-    }
-
-    @Test
-    fun `resetAllBuffers drops queued events`() {
-        CleverTapEventEmitter.emit(bufferable, "stale")
-
-        CleverTapEventEmitter.resetAllBuffers(enableBuffers = true)
-        CleverTapEventEmitter.flushBuffer(bufferable)
-
-        assertTrue(messenger.sent.isEmpty())
-    }
-
-    @Test
-    fun `resetAllBuffers with false makes bufferable events send immediately`() {
-        CleverTapEventEmitter.resetAllBuffers(enableBuffers = false)
-
-        CleverTapEventEmitter.emit(bufferable, "direct")
-
-        assertEquals(listOf<Any?>("direct"), args())
-    }
-
-    @Test
-    fun `buffers are independent per event`() {
-        val other = CleverTapEvent.CLEVERTAP_PUSH_NOTIFICATION_CLICKED // "pushClickedPayloadReceived"
-        CleverTapEventEmitter.emit(bufferable, "a")
-        CleverTapEventEmitter.emit(other, "b")
-
-        CleverTapEventEmitter.flushBuffer(other)
-
-        assertEquals(listOf("pushClickedPayloadReceived"), names())
-        assertEquals(listOf<Any?>("b"), args())
-    }
-
-    @Test
-    fun `disableAllAndFlush delivers everything and stops buffering`() {
-        CleverTapEventEmitter.emit(bufferable, "x")
-
-        CleverTapEventEmitter.disableAllAndFlush()
-        assertEquals(listOf<Any?>("x"), args())
-
-        CleverTapEventEmitter.emit(bufferable, "y")
-        assertEquals(listOf<Any?>("x", "y"), args())
-    }
-
-    @Test
-    fun `unknown event is never sent`() {
-        CleverTapEventEmitter.emit(CleverTapEvent.CLEVERTAP_UNKNOWN, "ignored")
-
-        assertTrue(messenger.sent.isEmpty())
-    }
-
-    @Test
-    fun `null params are passed through`() {
-        CleverTapEventEmitter.emit(immediate, null)
-
-        assertEquals(listOf(immediateName), names())
-        assertEquals(listOf<Any?>(null), args())
-    }
-
-    // The exception is caught inside CleverTapPlugin.runOnMainThread, which sits
-    // between the emitter and the channel. This test covers the whole path: a
-    // channel failure must not crash, and later events must still go out.
-    @Test
-    fun `a failing channel does not crash and later events still go out`() {
-        messenger.failOnSend = true
-        CleverTapEventEmitter.emit(immediate, "lost") // must not throw
-
-        messenger.failOnSend = false
-        CleverTapEventEmitter.emit(immediate, "delivered")
-
-        assertEquals(listOf<Any?>("delivered"), args())
+    fun throwingSender_doesNotStopLaterEvents() {
+        var first = true
+        CleverTapEventEmitter.sender = { event, envelope ->
+            val params = (envelope as Map<*, *>)["payload"]
+            if (first) {
+                first = false
+                throw IllegalStateException("boom")
+            }
+            delivered.add(event to params)
+        }
+        CleverTapEventEmitter.emit(nonBufferableEvent, "lost-to-boom")
+        CleverTapEventEmitter.emit(nonBufferableEvent, "after")
+        assertEquals(listOf<Any?>("after"), deliveredPayloads(nonBufferableEvent))
     }
 }

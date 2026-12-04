@@ -1,6 +1,7 @@
 package com.clevertap.clevertap_plugin
 
 import android.os.Bundle
+import com.clevertap.android.sdk.pushnotification.PushType
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -58,7 +59,7 @@ class UtilsTest {
     }
 
     @Test
-    fun `dartMapToProfileMap keeps key names and size for an empty map`() {
+    fun `dartMapToProfileMap returns an empty map for an empty input`() {
         assertTrue(Utils.dartMapToProfileMap(emptyMap()).isEmpty())
     }
 
@@ -185,6 +186,12 @@ class UtilsTest {
             )
         )
         assertNotNull(pushType)
+        assertEquals("fcm", pushType!!.type)
+        // SDK 9.0.0 made the other getters internal, so the rest is checked with equals.
+        assertEquals(
+            PushType("fcm", "fcm_token", "com.example.Cls", "com.example.Sdk"),
+            pushType
+        )
     }
 
     @Test
