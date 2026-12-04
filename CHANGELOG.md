@@ -1,5 +1,40 @@
 ## CHANGE LOG
 
+### Version 5.0.0 *(4 December 2026)*
+-------------------------------------------
+**What's new**
+
+* **[Android Platform]**
+  * Supports [CleverTap Android SDK v9.0.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-900-december-3-2026).
+  * Adds support for Android 17 (API 37). Your app needs nothing new to use it: `compileSdk` 35+, Android Gradle Plugin 8.1.1+ and `minSdk` 23, the same as before.
+  * If your app targets Android 17, it can no longer keep a portrait lock on tablets (600dp and up). Portrait-only In-Apps are not shown in landscape, except header, footer and PIP In-Apps. Select both Portrait and Landscape when you create the campaign.
+  * The SDK now also tries to send queued events when the app moves to the background. Offline events stay queued and are sent later.
+
+* **[iOS Platform]**
+  * Supports [CleverTap iOS SDK v7.9.2](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/CHANGELOG.md#version-792-december-1-2026).
+  * Adds support for Xcode 27 and iOS 27.
+  * Advanced In-App Builder Interstitial (center) In-Apps now draw their overlay edge to edge, behind the status bar and home indicator. Advanced In-App Builder Footer In-Apps now sit flush with the bottom edge of the screen.
+  * Apps built with the iOS 26 or 27 SDK must adopt the UIScene lifecycle. The only CleverTap feature affected is deep link attribution through `openURL` swizzling; push handling is unchanged. See the native [iOS 27 Support doc](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/docs/iOS27Support.md).
+
+**Breaking Changes**
+* **[iOS Platform]**
+  * The minimum iOS version is now **iOS 15.0** (previously iOS 9.0 for CocoaPods and iOS 13.0 for Swift Package Manager). Set `platform :ios, '15.0'` in your app's `ios/Podfile` and raise the Runner target's deployment target to 15.0. CocoaPods users may also need a `post_install` hook that raises every pod target to iOS 15, because dependencies such as `SDWebImage` carry lower minimums.
+
+* **[Android Platform]**
+  * ExoPlayer (`com.google.android.exoplayer2`) is no longer supported. **Add AndroidX Media3 to your app's `android/app/build.gradle` before updating.** Without Media3, video and audio In-Apps are not shown, and App Inbox messages with video or audio are removed from the device. See [Migrating from ExoPlayer to Media3](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
+  * The native SDK is now built Kotlin-first and needs Kotlin 1.9 or higher. If your app's `android/settings.gradle` pins the `org.jetbrains.kotlin.android` plugin, it must be 1.9 or higher.
+
+**Bug Fixes**
+* **[Android Platform]**
+  * Fixes client-side In-Apps not being removed when the server sends an empty list.
+  * Fixes two SDK instances being created for the same account when it is first used from two threads at the same time, for example from a push receiver and the app.
+  * Product Config and Feature Flag calls no longer crash when the SDK has no controller for the account; getters return `null` and other calls do nothing.
+* **[iOS Platform]**
+  * Fixes events recorded after `onUserLogin` being queued again on every call and never sent.
+  * Fixes In-App layouts on foldable iPhones to fit the active screen and avoid system UI. HTML In-Apps now resize correctly on rotation and unfolding, with close buttons positioned safely.
+  * Fixes a full screen HTML In-App being pushed up under the status bar.
+  * Fixes an Advanced In-App Builder Footer showing at a different height on iOS 26 and iOS 27.
+
 ### Version 4.5.0 *(3 December 2026)*
 -------------------------------------------
 **What's new**
