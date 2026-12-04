@@ -21,6 +21,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -174,6 +175,8 @@ public class Utils {
                     value = jsonArrayToList((JSONArray) value);
                 } else if (value instanceof JSONObject) {
                     value = jsonToMap((JSONObject) value);
+                } else {
+                    value = toCodecValue(value);
                 }
                 map.put(key, value);
             } catch (JSONException | NullPointerException e) {
@@ -184,6 +187,24 @@ public class Utils {
         return map;
     }
 
+    /**
+     * A plain JSON value the Flutter codec can send. JSON's own types (String, Boolean, Number) and
+     * JSONObject.NULL (the codec writes null for it: NULL.equals(null) is true) are kept; anything
+     * else becomes its text. Example: the Android SDK puts the enum InAppActionType.CLOSE in the
+     * push primer's JSON (CTLocalInApp.kt, SDK 8.6.0); the codec cannot encode it, so it is sent as
+     * "close". Only the Number types StandardMessageCodec.writeValue accepts are kept: a BigDecimal,
+     * for example, makes it throw "Unsupported Number type".
+     */
+    static Object toCodecValue(Object value) {
+        if (value == null || value.equals(null) || value instanceof String || value instanceof Boolean
+                || value instanceof Integer || value instanceof Long || value instanceof Double
+                || value instanceof Float || value instanceof Short || value instanceof Byte
+                || value instanceof BigInteger) {
+            return value;
+        }
+        return value.toString();
+    }
+
     private static List<Object> jsonArrayToList(JSONArray array) throws JSONException {
         List<Object> list = new ArrayList<>();
         for (int i = 0; i < array.length(); i++) {
@@ -192,6 +213,8 @@ public class Utils {
                 value = jsonArrayToList((JSONArray) value);
             } else if (value instanceof JSONObject) {
                 value = jsonToMap((JSONObject) value);
+            } else {
+                value = toCodecValue(value);
             }
             list.add(value);
         }
