@@ -1,5 +1,9 @@
 ## 👩‍💻 iOS Integration
 
+### Minimum iOS version
+
+The plugin requires **iOS 15.0** or higher. Set `platform :ios, '15.0'` (or higher) in your app's `ios/Podfile` and set the Runner target's `IPHONEOS_DEPLOYMENT_TARGET` to 15.0 or higher. If `pod install` reports that a dependency (for example `SDWebImage`) has a lower minimum, add a `post_install` hook that raises every pod target to iOS 15.
+
 ### CocoaPods source (required to keep receiving updates)
 
 CleverTap's iOS SDK is delivered through CocoaPods. CocoaPods trunk becomes read-only on December 2, 2026. After that date new CleverTap versions are published to CleverTap's own CocoaPods specs repo instead of trunk. Add both `source` lines to the top of your app's `ios/Podfile` so CocoaPods can keep resolving CleverTap:
