@@ -1,6 +1,7 @@
 package com.clevertap.clevertap_plugin
 
 import android.os.Bundle
+import com.clevertap.android.sdk.pushnotification.PushType
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -186,9 +187,11 @@ class UtilsTest {
         )
         assertNotNull(pushType)
         assertEquals("fcm", pushType!!.type)
-        assertEquals("fcm_token", pushType.tokenPrefKey)
-        assertEquals("com.example.Cls", pushType.ctProviderClassName)
-        assertEquals("com.example.Sdk", pushType.messagingSDKClassName)
+        // SDK 9.0.0 made the other getters internal, so the rest is checked with equals.
+        assertEquals(
+            PushType("fcm", "fcm_token", "com.example.Cls", "com.example.Sdk"),
+            pushType
+        )
     }
 
     @Test
