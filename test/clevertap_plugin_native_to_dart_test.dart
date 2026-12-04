@@ -40,6 +40,9 @@ void main() {
   final calls = <_Call>[];
   dynamic Function(MethodCall call)? dartToNativeResponder;
 
+  /// Every call the plugin sent to native, in order.
+  final nativeCalls = <MethodCall>[];
+
   void clearVariableHandlers() {
     CleverTapPlugin.cleverTapOnVariablesChangedHandlers.clear();
     CleverTapPlugin.cleverTapOnOneTimeVariablesChangedHandlers.clear();
@@ -53,10 +56,14 @@ void main() {
 
   setUp(() {
     calls.clear();
+    nativeCalls.clear();
     dartToNativeResponder = null;
     binding.defaultBinaryMessenger.setMockMethodCallHandler(
       dartToNative,
-      (MethodCall call) async => dartToNativeResponder?.call(call),
+      (MethodCall call) async {
+        nativeCalls.add(call);
+        return dartToNativeResponder?.call(call);
+      },
     );
     clearVariableHandlers();
 
@@ -388,11 +395,29 @@ void main() {
       'onFileValueChanged',
     ];
 
+    /// The callbackId the plugin gave native when the handler for [method] was
+    /// registered. Native sends it back with every event of that registration.
+    /// [index] picks one of several registrations of the same method.
+    String callbackIdOf(String method, {int index = 0}) {
+      final ids = nativeCalls
+          .where((c) => c.method == method)
+          .map((c) => (c.arguments as Map)['callbackId'] as String)
+          .toList();
+      expect(ids.length, greaterThan(index),
+          reason: 'the plugin did not register $method with native');
+      return ids[index];
+    }
+
+    /// The payload native sends for a variables event: the registration's
+    /// callbackId and the variable values.
+    Map<String, dynamic> payloadFor(String callbackId) =>
+        {'__ctCallbackId': callbackId, 'values': variables};
+
     for (final event in events) {
       test('$event reaches only its own handler with values intact', () async {
         registerAll();
 
-        await fromNative(event, variables);
+        await fromNative(event, payloadFor(callbackIdOf(event)));
 
         expect(handlersCalled(), [event]);
         final received = calls.single.args.single;
@@ -406,22 +431,48 @@ void main() {
       });
     }
 
-    test('every listener registered for an event is called', () async {
+    test('each registration runs only its own handler', () async {
+      // Every registration gets its own native callback and callbackId. An
+      // event for one registration must not run the other handler.
       CleverTapPlugin.onVariablesChanged((v) => calls.add(_Call('first', [v])));
       CleverTapPlugin.onVariablesChanged(
         (v) => calls.add(_Call('second', [v])),
       );
+      final first = callbackIdOf('onVariablesChanged');
+      final second = callbackIdOf('onVariablesChanged', index: 1);
+      expect(first, isNot(second));
 
-      await fromNative('onVariablesChanged', variables);
+      await fromNative('onVariablesChanged', payloadFor(first));
+      expect(handlersCalled(), ['first']);
 
+      await fromNative('onVariablesChanged', payloadFor(second));
       expect(handlersCalled(), ['first', 'second']);
+    });
+
+    test('a once handler runs only once', () async {
+      CleverTapPlugin.onceVariablesChangedAndNoDownloadsPending(
+        (v) => calls.add(_Call('once', [v])),
+      );
+      final id = callbackIdOf('onceVariablesChangedAndNoDownloadsPending');
+
+      await fromNative(
+        'onceVariablesChangedAndNoDownloadsPending',
+        payloadFor(id),
+      );
+      await fromNative(
+        'onceVariablesChangedAndNoDownloadsPending',
+        payloadFor(id),
+      );
+
+      expect(handlersCalled(), ['once']);
     });
 
     test(
       'an event with no listener registered is ignored without error',
       () async {
-        // Native can emit before the app registers a listener.
-        await fromNative('onVariablesChanged', variables);
+        // Native can emit before the app registers a listener, or with the
+        // callbackId of an old session (for example after a hot restart).
+        await fromNative('onVariablesChanged', payloadFor('unknown-id'));
 
         expect(calls, isEmpty);
       },
@@ -444,9 +495,9 @@ void main() {
   group('getAppLaunchNotification', () {
     test('app launched from a notification: flag and payload', () async {
       dartToNativeResponder = (call) => {
-        'notificationLaunchedApp': true,
-        'notificationPayload': {'wzrk_pn': 'true', 'wzrk_id': '17_1'},
-      };
+            'notificationLaunchedApp': true,
+            'notificationPayload': {'wzrk_pn': 'true', 'wzrk_id': '17_1'},
+          };
 
       final result = await CleverTapPlugin.getAppLaunchNotification();
 
