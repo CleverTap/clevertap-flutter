@@ -228,6 +228,58 @@ class CleverTapEventEmitterBufferingTest {
         assertEquals(listOf<Any?>("x", "y"), args())
     }
 
+    // If one of these flags is turned off by mistake, that event is sent before the Dart
+    // listener exists and is lost on a cold start.
+    @Test
+    fun `exactly these events are bufferable`() {
+        val expected = setOf(
+            CleverTapEvent.CLEVERTAP_PROFILE_DID_INITIALIZE,
+            CleverTapEvent.CLEVERTAP_IN_APP_NOTIFICATION_DISMISSED,
+            CleverTapEvent.CLEVERTAP_IN_APP_NOTIFICATION_BEFORE_SHOW,
+            CleverTapEvent.CLEVERTAP_IN_APP_NOTIFICATION_SHOWED,
+            CleverTapEvent.CLEVERTAP_INBOX_DID_INITIALIZE,
+            CleverTapEvent.CLEVERTAP_ON_INAPP_BUTTON_CLICK,
+            CleverTapEvent.CLEVERTAP_ON_DISPLAY_UNITS_LOADED,
+            CleverTapEvent.CLEVERTAP_FEATURE_FLAGS_DID_UPDATE,
+            CleverTapEvent.CLEVERTAP_PRODUCT_CONFIG_DID_INITIALIZE,
+            CleverTapEvent.CLEVERTAP_PUSH_NOTIFICATION_CLICKED,
+            CleverTapEvent.CLEVERTAP_ON_PUSH_AMP_PAYLOAD_RECEIVED,
+            CleverTapEvent.CLEVERTAP_CUSTOM_TEMPLATE_PRESENT,
+            CleverTapEvent.CLEVERTAP_CUSTOM_FUNCTION_PRESENT,
+        )
+
+        assertEquals(expected, CleverTapEvent.values().filter { it.bufferable }.toSet())
+    }
+
+    @Test
+    fun `every bufferable event is held until it is flushed`() {
+        val events = CleverTapEvent.values().filter { it.bufferable }
+
+        events.forEach { CleverTapEventEmitter.emit(it, "held") }
+        assertTrue("nothing should be sent while buffering", sent().isEmpty())
+
+        events.forEach { CleverTapEventEmitter.flushBuffer(it) }
+        assertEquals(events.size, sent().size)
+    }
+
+    @Test
+    fun `enableAll turns buffering back on for every bufferable event`() {
+        val events = CleverTapEvent.values().filter { it.bufferable }
+        CleverTapEventEmitter.disableAllAndFlush()
+        // Buffering is off, so an event goes out straight away.
+        CleverTapEventEmitter.emit(bufferable, "live")
+        assertEquals(listOf<Any?>("live"), args())
+
+        CleverTapEventEmitter.enableAll()
+        events.forEach { CleverTapEventEmitter.emit(it, "held") }
+
+        // Only "live" was sent; every "held" event is waiting in its buffer.
+        assertEquals(listOf<Any?>("live"), args())
+
+        events.forEach { CleverTapEventEmitter.flushBuffer(it) }
+        assertEquals(1 + events.size, sent().size)
+    }
+
     @Test
     fun `unknown event is never sent`() {
         CleverTapEventEmitter.emit(CleverTapEvent.CLEVERTAP_UNKNOWN, "ignored")
