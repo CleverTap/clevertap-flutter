@@ -1,10 +1,12 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clevertap_plugin/clevertap_plugin.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const MethodChannel channel = MethodChannel('clevertap_plugin');
+  const MethodChannel channel = MethodChannel('clevertap_plugin/dart_to_native');
 
   Map<dynamic, dynamic> testMap = new Map();
   testMap.putIfAbsent("key1", () => "val1");
@@ -64,7 +66,8 @@ void main() {
 
   /// Cannot call Android/iOS code so have to mock return values here
   setUp(() {
-    channel.setMockMethodCallHandler((MethodCall methodCall) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
       switch (methodCall.method) {
         case "eventGetOccurrences":
           return 1;
@@ -125,7 +128,8 @@ void main() {
 
   /// Clean up
   tearDown(() {
-    channel.setMockMethodCallHandler(null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
   });
 
   test('testing eventGetOccurences method', () async {
@@ -249,11 +253,30 @@ void main() {
     });
   });
 
-  test('testing getAllDisplayUnits method', () async {
-    await CleverTapPlugin.getAllDisplayUnits().then((unitList) {
+  // getAllDisplayUnits() returns null unless Platform.isAndroid/isIOS, so the
+  // result depends on the host the tests run on. One test per case: the mobile
+  // one is skipped on other hosts, the other one is skipped on mobile.
+  test(
+    'testing getAllDisplayUnits method returns the list from native',
+    () async {
+      final unitList = await CleverTapPlugin.getAllDisplayUnits();
       expect(unitList, testList);
-    });
-  });
+    },
+    skip: !(Platform.isAndroid || Platform.isIOS)
+        ? 'getAllDisplayUnits only calls native on Android and iOS'
+        : false,
+  );
+
+  test(
+    'testing getAllDisplayUnits method returns null on other hosts',
+    () async {
+      final unitList = await CleverTapPlugin.getAllDisplayUnits();
+      expect(unitList, isNull);
+    },
+    skip: (Platform.isAndroid || Platform.isIOS)
+        ? 'this host is Android or iOS'
+        : false,
+  );
 
   test('testing getDisplayUnitForId method', () async {
     await CleverTapPlugin.getDisplayUnitForId(mockString).then((unitMap) {
