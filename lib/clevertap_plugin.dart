@@ -790,7 +790,7 @@ class CleverTapPlugin {
       bool showBadge,
       String sound) async {
     return await _dartToNativeMethodChannel
-        .invokeMethod('createNotificationChannelWithGroupId', {
+        .invokeMethod('createNotificationChannelWithGroupIdAndSound', {
       'channelId': channelId,
       'channelName': channelName,
       'channelDescription': channelDescription,
