@@ -254,15 +254,29 @@ void main() {
   });
 
   // getAllDisplayUnits() returns null unless Platform.isAndroid/isIOS, so the
-  // expected result depends on the host the tests run on.
-  test('testing getAllDisplayUnits method', () async {
-    final unitList = await CleverTapPlugin.getAllDisplayUnits();
-    if (Platform.isAndroid || Platform.isIOS) {
+  // result depends on the host the tests run on. One test per case: the mobile
+  // one is skipped on other hosts, the other one is skipped on mobile.
+  test(
+    'testing getAllDisplayUnits method returns the list from native',
+    () async {
+      final unitList = await CleverTapPlugin.getAllDisplayUnits();
       expect(unitList, testList);
-    } else {
+    },
+    skip: !(Platform.isAndroid || Platform.isIOS)
+        ? 'getAllDisplayUnits only calls native on Android and iOS'
+        : false,
+  );
+
+  test(
+    'testing getAllDisplayUnits method returns null on other hosts',
+    () async {
+      final unitList = await CleverTapPlugin.getAllDisplayUnits();
       expect(unitList, isNull);
-    }
-  });
+    },
+    skip: (Platform.isAndroid || Platform.isIOS)
+        ? 'this host is Android or iOS'
+        : false,
+  );
 
   test('testing getDisplayUnitForId method', () async {
     await CleverTapPlugin.getDisplayUnitForId(mockString).then((unitMap) {

@@ -102,8 +102,26 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       CleverTapPlugin.onKilledStateNotificationClicked((_) async {});
       // The registration is asynchronous; let any pending work finish.
-      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
       expect(calls, isEmpty);
+    });
+
+    test('on Android the handler is registered with native', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      // This call reads a map back, so answer with one.
+      messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+        calls.add(call);
+        return <String, dynamic>{};
+      });
+      CleverTapPlugin.onKilledStateNotificationClicked(_killedStateHandler);
+      await pumpEventQueue();
+      expect(
+        calls.map((c) => c.method),
+        ['registerKilledStateNotificationClickedHandler'],
+      );
     });
   });
 }
+
+// PluginUtilities.getCallbackHandle needs a top-level function, not a closure.
+Future<void> _killedStateHandler(Map<String, dynamic> _) async {}

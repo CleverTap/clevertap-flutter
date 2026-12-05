@@ -198,6 +198,21 @@ void main() {
           'vip': true,
         },
       ),
+      _MapEvent(
+        'profile updated: old and new value of each changed property',
+        'profileDataUpdated',
+        'profileSync',
+        {
+          'Name': {'oldValue': 'Asha', 'newValue': 'Asha K'},
+          'Age': {'oldValue': 29, 'newValue': 30},
+        },
+      ),
+      _MapEvent(
+        'profile updated: an empty map',
+        'profileDataUpdated',
+        'profileSync',
+        <String, dynamic>{},
+      ),
     ];
 
     for (final c in cases) {
