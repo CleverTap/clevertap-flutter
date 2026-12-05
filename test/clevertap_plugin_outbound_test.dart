@@ -152,6 +152,11 @@ void main() {
       expectCall('setOffline', {'value': true});
     });
 
+    test('setDebugLevel sends debugLevel', () async {
+      await CleverTapPlugin.setDebugLevel(3);
+      expectCall('setDebugLevel', {'debugLevel': 3});
+    });
+
     test('enableDeviceNetworkInfoReporting sends value', () async {
       await CleverTapPlugin.enableDeviceNetworkInfoReporting(false);
       expectCall('enableDeviceNetworkInfoReporting', {'value': false});

@@ -509,12 +509,18 @@ void main() {
 
   group('getAppLaunchNotification', () {
     test('app launched from a notification: flag and payload', () async {
-      dartToNativeResponder = (call) => {
-            'notificationLaunchedApp': true,
-            'notificationPayload': {'wzrk_pn': 'true', 'wzrk_id': '17_1'},
-          };
+      final asked = <String>[];
+      dartToNativeResponder = (call) {
+        asked.add(call.method);
+        return {
+          'notificationLaunchedApp': true,
+          'notificationPayload': {'wzrk_pn': 'true', 'wzrk_id': '17_1'},
+        };
+      };
 
       final result = await CleverTapPlugin.getAppLaunchNotification();
+
+      expect(asked, ['getAppLaunchNotification']);
 
       expect(result.didNotificationLaunchApp, isTrue);
       expect(result.payload, isA<Map<String, dynamic>>());
@@ -522,9 +528,15 @@ void main() {
     });
 
     test('app not launched from a notification: no payload', () async {
-      dartToNativeResponder = (call) => {'notificationLaunchedApp': false};
+      final asked = <String>[];
+      dartToNativeResponder = (call) {
+        asked.add(call.method);
+        return {'notificationLaunchedApp': false};
+      };
 
       final result = await CleverTapPlugin.getAppLaunchNotification();
+
+      expect(asked, ['getAppLaunchNotification']);
 
       expect(result.didNotificationLaunchApp, isFalse);
       expect(result.payload, isNull);
