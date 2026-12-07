@@ -24,13 +24,18 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout the code from Repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      # The Flutter version lives in one file, .github/flutter-version, for all workflows.
+      - name: Read Flutter version
+        id: flutter
+        run: echo "version=$(cat .github/flutter-version)" >> "$GITHUB_OUTPUT"
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
-          flutter-version: 3.41.9
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
 
       - name: Get packages

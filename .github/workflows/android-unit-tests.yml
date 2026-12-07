@@ -9,6 +9,7 @@ on:
       - 'pubspec.yaml'
       - 'example/pubspec.yaml'
       - '.github/workflows/android-unit-tests.yml'
+      - '.github/flutter-version'
   # Test the merged code too, so a bad merge shows up right away.
   push:
     branches: [ develop, master ]
@@ -18,6 +19,7 @@ on:
       - 'pubspec.yaml'
       - 'example/pubspec.yaml'
       - '.github/workflows/android-unit-tests.yml'
+      - '.github/flutter-version'
   workflow_dispatch:
 
 # Cancel the old run when a new commit is pushed to a PR.
@@ -36,24 +38,29 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout the code from Repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: 17
 
+      # The Flutter version lives in one file, .github/flutter-version, for all workflows.
+      - name: Read Flutter version
+        id: flutter
+        run: echo "version=$(cat .github/flutter-version)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
-          flutter-version: 3.41.9
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
 
       # Only runs on develop save the Gradle cache. Pull requests read it.
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
@@ -68,7 +75,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Cache Robolectric android-all jars
-        uses: actions/cache@v4
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ runner.os }}-${{ steps.robolectric.outputs.version }}
@@ -90,11 +97,15 @@ jobs:
         working-directory: example/android
 
       # Gradle exits 0 when there are no test sources, so check that tests ran.
+      # The "tests" number in the report also counts skipped tests, so subtract them.
       - name: Check that tests ran
         run: |
-          total=$(cat example/build/clevertap_plugin/test-results/testDebugUnitTest/*.xml 2>/dev/null | grep -o '<testsuite [^>]*tests="[0-9]*"' | grep -o 'tests="[0-9]*"' | grep -o '[0-9]*' | awk '{s+=$1} END{print s+0}')
-          echo "Android unit tests that ran: $total"
-          if [ "$total" -eq 0 ]; then
+          reports=$(cat example/build/clevertap_plugin/test-results/testDebugUnitTest/*.xml 2>/dev/null | grep -o '<testsuite [^>]*>')
+          found=$(echo "$reports" | grep -o ' tests="[0-9]*"' | grep -o '[0-9]*' | awk '{s+=$1} END{print s+0}')
+          skipped=$(echo "$reports" | grep -o ' skipped="[0-9]*"' | grep -o '[0-9]*' | awk '{s+=$1} END{print s+0}')
+          ran=$((found - skipped))
+          echo "Android unit tests found: $found, skipped: $skipped, ran: $ran"
+          if [ "$ran" -le 0 ]; then
             echo "::error::No Android unit tests ran"
             exit 1
           fi
@@ -102,7 +113,7 @@ jobs:
       # The example app sets the build folder of each module to example/build/<module>.
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: android-unit-test-reports
           path: |
