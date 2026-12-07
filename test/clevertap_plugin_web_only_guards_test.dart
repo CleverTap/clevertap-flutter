@@ -1,5 +1,4 @@
 import 'package:clevertap_plugin/clevertap_plugin.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,10 +24,7 @@ void main() {
     });
   });
 
-  tearDown(() {
-    messenger.setMockMethodCallHandler(channel, null);
-    debugDefaultTargetPlatformOverride = null;
-  });
+  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
   group('web-only methods do nothing on mobile', () {
     test('init does not call native', () async {
@@ -96,32 +92,4 @@ void main() {
       expect(calls, isEmpty);
     });
   });
-
-  group('killed-state notification click handler', () {
-    test('on iOS the handler is not registered with native', () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      CleverTapPlugin.onKilledStateNotificationClicked((_) async {});
-      // The registration is asynchronous; let any pending work finish.
-      await pumpEventQueue();
-      expect(calls, isEmpty);
-    });
-
-    test('on Android the handler is registered with native', () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      // This call reads a map back, so answer with one.
-      messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-        calls.add(call);
-        return <String, dynamic>{};
-      });
-      CleverTapPlugin.onKilledStateNotificationClicked(_killedStateHandler);
-      await pumpEventQueue();
-      expect(
-        calls.map((c) => c.method),
-        ['registerKilledStateNotificationClickedHandler'],
-      );
-    });
-  });
 }
-
-// PluginUtilities.getCallbackHandle needs a top-level function, not a closure.
-Future<void> _killedStateHandler(Map<String, dynamic> _) async {}

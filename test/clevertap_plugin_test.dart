@@ -253,20 +253,9 @@ void main() {
     });
   });
 
-  // getAllDisplayUnits() returns null unless Platform.isAndroid/isIOS, so the
-  // result depends on the host the tests run on. One test per case: the mobile
-  // one is skipped on other hosts, the other one is skipped on mobile.
-  test(
-    'testing getAllDisplayUnits method returns the list from native',
-    () async {
-      final unitList = await CleverTapPlugin.getAllDisplayUnits();
-      expect(unitList, testList);
-    },
-    skip: !(Platform.isAndroid || Platform.isIOS)
-        ? 'getAllDisplayUnits only calls native on Android and iOS'
-        : false,
-  );
-
+  // getAllDisplayUnits() calls native only when Platform.isAndroid or isIOS is
+  // true. `flutter test` runs on the computer, never on a phone, so those are
+  // always false and the native path cannot be tested here.
   test(
     'testing getAllDisplayUnits method returns null on other hosts',
     () async {

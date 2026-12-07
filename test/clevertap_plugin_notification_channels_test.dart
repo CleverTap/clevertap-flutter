@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:clevertap_plugin/clevertap_plugin.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,21 +105,27 @@ void main() {
       expectCall('registerForPush', {});
     });
 
-    test('createNotification wraps the payload under "extras"', () async {
-      final payload = {'wzrk_pn': 'true', 'nm': 'Hello', 'nt': 'Title'};
+    // createNotification takes a JSON string; processPushNotification takes a Map.
+    // Android reads "extras" of createNotification as a String and a Map throws a
+    // ClassCastException there, so the push would never be shown.
+    test('createNotification sends the JSON string under "extras"', () async {
+      final payload =
+          jsonEncode({'wzrk_pn': 'true', 'nm': 'Hello', 'nt': 'Title'});
       await CleverTapPlugin.createNotification(payload);
       expectCall('createNotification', {'extras': payload});
+      expect(calls.single.arguments['extras'], isA<String>());
     });
 
-    test('processPushNotification wraps the payload under "extras"', () async {
+    test('processPushNotification sends the Map under "extras"', () async {
       final payload = {'wzrk_pn': 'true', 'wzrk_pid': '42'};
       await CleverTapPlugin.processPushNotification(payload);
       expectCall('processPushNotification', {'extras': payload});
+      expect(calls.single.arguments['extras'], isA<Map>());
     });
 
     test('createNotification and processPushNotification are different calls',
         () async {
-      await CleverTapPlugin.createNotification({'a': 1});
+      await CleverTapPlugin.createNotification(jsonEncode({'a': 1}));
       await CleverTapPlugin.processPushNotification({'a': 1});
       expect(calls.map((c) => c.method),
           ['createNotification', 'processPushNotification']);

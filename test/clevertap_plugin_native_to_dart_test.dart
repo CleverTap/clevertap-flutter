@@ -13,7 +13,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// cast it before it calls the app's handler.
 ///
 /// The payloads copy what the native plugins really send
-/// (`CleverTapListenerProxy.kt` on Android, `CleverTapPlugin.m` on iOS).
+/// (`CleverTapListenerProxy.kt` on Android, `CleverTapPlugin.m` on iOS), and
+/// [fromNative] wraps each one in the envelope that native wraps every event in:
+/// `{__ctEnvelope: true, accountId, isDefault, payload}`. [fromNativeBare] sends
+/// a payload with no envelope, the fallback for a sender that does not wrap.
 /// Native code and the native SDKs are not run.
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
@@ -21,10 +24,11 @@ void main() {
   const nativeToDart = 'clevertap_plugin/native_to_dart';
   const dartToNative = MethodChannel('clevertap_plugin/dart_to_native');
 
-  /// Delivers [method] to the plugin the way the native side does and returns
-  /// what the plugin sends back. Throws a [PlatformException] if the plugin's
-  /// handler threw, because the engine reports that to native as an error.
-  Future<dynamic> fromNative(String method, [dynamic arguments]) async {
+  /// Delivers [method] with [arguments] exactly as given, with no envelope, and
+  /// returns what the plugin sends back. Throws a [PlatformException] if the
+  /// plugin's handler threw, because the engine reports that to native as an
+  /// error.
+  Future<dynamic> fromNativeBare(String method, [dynamic arguments]) async {
     final message = codec.encodeMethodCall(MethodCall(method, arguments));
     final reply = Completer<ByteData?>();
     binding.defaultBinaryMessenger.handlePlatformMessage(
@@ -35,6 +39,21 @@ void main() {
     final bytes = await reply.future;
     return bytes == null ? null : codec.decodeEnvelope(bytes);
   }
+
+  /// Delivers [method] the way the native side does: the payload inside the
+  /// envelope, for the default account.
+  Future<dynamic> fromNative(
+    String method, [
+    dynamic payload,
+    String accountId = 'ACC',
+    bool isDefault = true,
+  ]) =>
+      fromNativeBare(method, {
+        '__ctEnvelope': true,
+        'accountId': accountId,
+        'isDefault': isDefault,
+        'payload': payload,
+      });
 
   /// One entry per handler call: which handler, and what it was given.
   final calls = <_Call>[];
@@ -208,6 +227,34 @@ void main() {
         },
       ),
       _MapEvent(
+        'Android profile updated: the updates map, profile and events',
+        'profileDataUpdated',
+        'profileSync',
+        {
+          'profile': {
+            'Name': {'oldValue': 'Asha', 'newValue': 'Asha K'},
+          },
+          'events': {
+            'Added to cart': {'count': 2},
+          },
+        },
+      ),
+      _MapEvent(
+        'iOS profile updated: the same updates map under "updates"',
+        'profileDataUpdated',
+        'profileSync',
+        {
+          'updates': {
+            'profile': {
+              'Name': {'oldValue': 'Asha', 'newValue': 'Asha K'},
+            },
+            'events': {
+              'Added to cart': {'count': 2},
+            },
+          },
+        },
+      ),
+      _MapEvent(
         'profile updated: an empty map',
         'profileDataUpdated',
         'profileSync',
@@ -301,6 +348,32 @@ void main() {
       expect(args[2], 2, reason: 'buttonIndex');
     });
 
+    test('nested maps inside the message can be read and keep their values',
+        () async {
+      // Only the top-level map is cast to Map<String, dynamic>. The maps inside
+      // it stay Map<Object?, Object?> after the codec, so an app must not cast
+      // message['msg'] as Map<String, dynamic>; read it as a plain Map instead.
+      await fromNative('onInboxMessageClick', {
+        'data': {
+          'id': 'm1',
+          'msg': {
+            'content': [
+              {
+                'title': {'text': 'Hi'},
+              },
+            ],
+          },
+        },
+        'contentPageIndex': 0,
+        'buttonIndex': 1,
+      });
+
+      final message = calls.single.args[0] as Map<String, dynamic>;
+      final msg = message['msg'] as Map;
+      final content = msg['content'] as List;
+      expect(((content.single as Map)['title'] as Map)['text'], 'Hi');
+    });
+
     test('keeps -1 as the index for a click on the message itself', () async {
       await fromNative('onInboxMessageClick', {
         'data': <String, dynamic>{'id': 'm1'},
@@ -323,6 +396,16 @@ void main() {
 
       expect(handlersCalled(), ['displayUnitsLoaded']);
       expect(calls.single.args.single, units);
+    });
+
+    test('passes an empty list when there are no units (what Android sends)',
+        () async {
+      await fromNative('onDisplayUnitsLoaded', <dynamic>[]);
+
+      expect(handlersCalled(), ['displayUnitsLoaded']);
+      final units = calls.single.args.single;
+      expect(units, isA<List>());
+      expect(units, isEmpty);
     });
 
     test('passes null through when no units are available', () async {
@@ -483,15 +566,80 @@ void main() {
     });
 
     test(
-      'an event with no listener registered is ignored without error',
+      'an event arriving before any listener is registered is ignored',
       () async {
-        // Native can emit before the app registers a listener, or with the
-        // callbackId of an old session (for example after a hot restart).
+        // Native can emit before the app registers a listener.
         await fromNative('onVariablesChanged', payloadFor('unknown-id'));
 
         expect(calls, isEmpty);
       },
     );
+
+    test(
+      'an unknown callbackId never reaches a live handler',
+      () async {
+        // The callbackId of an old session (for example after a hot restart), or
+        // of another Flutter engine, while a handler IS registered. The event
+        // must be dropped, not handed to the registered handler.
+        CleverTapPlugin.onVariablesChanged(
+          (v) => calls.add(_Call('live', [v])),
+        );
+        final live = callbackIdOf('onVariablesChanged');
+
+        await fromNative('onVariablesChanged', payloadFor('unknown-id'));
+        expect(calls, isEmpty, reason: 'an unknown id must not reach a handler');
+
+        // Control: the same registration still gets an event with its own id.
+        await fromNative('onVariablesChanged', payloadFor(live));
+        expect(handlersCalled(), ['live']);
+      },
+    );
+
+    test(
+      'an event with no callbackId never reaches a live handler',
+      () async {
+        CleverTapPlugin.onVariablesChanged(
+          (v) => calls.add(_Call('live', [v])),
+        );
+
+        await fromNative('onVariablesChanged', {'values': variables});
+
+        expect(calls, isEmpty);
+      },
+    );
+  });
+
+  group('envelope', () {
+    test('an event with no envelope is treated as the default account', () async {
+      await fromNativeBare('pushClickedPayloadReceived', {'wzrk_pn': 'true'});
+
+      expect(handlersCalled(), ['pushClickedPayload']);
+      expect(calls.single.args.single, {'wzrk_pn': 'true'});
+    });
+
+    test('the handler gets the payload inside the envelope, not the envelope',
+        () async {
+      await fromNative('pushClickedPayloadReceived', {'wzrk_pn': 'true'});
+
+      expect(calls.single.args.single, {'wzrk_pn': 'true'});
+      expect(
+        calls.single.args.single,
+        isNot(contains('__ctEnvelope')),
+        reason: 'the envelope must be opened before the app handler runs',
+      );
+    });
+
+    test('an event for another account does not reach the static handlers',
+        () async {
+      await fromNative(
+        'pushClickedPayloadReceived',
+        {'wzrk_pn': 'true'},
+        'OTHER',
+        false,
+      );
+
+      expect(calls, isEmpty);
+    });
   });
 
   group('robustness', () {
