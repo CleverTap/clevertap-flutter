@@ -1833,7 +1833,9 @@ class DartToNativePlatformCommunicator(
         val defaultValue = call.argument<Boolean>("defaultValue")!!
         val instance = instanceFor(call)
         if (instance != null) {
-            result.success(instance.featureFlag()?.get(key, defaultValue))
+            // No controller (analytics-only account, or just after start): answer with the
+            // default, as iOS does.
+            result.success(instance.featureFlag()?.get(key, defaultValue) ?: defaultValue)
         } else {
             answerValueWithoutInstance(call, result)
         }
