@@ -2,7 +2,7 @@
 
 ### Minimum deployment target (iOS 15)
 
-The minimum iOS deployment target is now **15.0**, following the CleverTap iOS SDK 7.9.1 bump for Xcode 27. Xcode 27 refuses to build any target below 15.0, including transitive pods such as SDWebImage, so setting `platform :ios, '15.0'` in your `Podfile` is not always enough - each pod can carry its own lower minimum.
+The minimum iOS deployment target is now **15.0**, following the CleverTap iOS SDK bump for Xcode 27. Xcode 27 refuses to build any target below 15.0, including transitive pods such as SDWebImage, so setting `platform :ios, '15.0'` in your `Podfile` is not always enough - each pod can carry its own lower minimum.
 
 Add the deployment target override to your `Podfile`'s existing `post_install` block, then run `pod install` again:
 

@@ -5,7 +5,7 @@
 **What's new**
 
 * **[iOS Platform]**
-  * Supports [CleverTap iOS SDK v7.9.1](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/CHANGELOG.md#version-791-october-30-2026).
+  * Supports [CleverTap iOS SDK v7.9.2](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/CHANGELOG.md#version-792-december-1-2026).
   * Adds iOS 27 support. Apps built with the iOS 26 SDK or later must adopt the `UIScene` lifecycle, or they fail to launch on iOS 27. See [Integrate-iOS](doc/Integrate-iOS.md) and the example app for a reference `SceneDelegate` and scene manifest.
 
 **Breaking Changes**
@@ -14,6 +14,8 @@
 
 **Bug Fixes**
 * **[iOS Platform]**
+  * Fixes In-App layouts on foldable iPhones so they fit the active screen and avoid system UI. HTML In-Apps resize correctly on rotation and unfolding.
+  * Fixes an Advanced In-App Builder Footer showing at a different height on iOS 26 and iOS 27.
   * Fixes App Inbox presentation under the `UIScene` lifecycle. `ct_keyWindow` now picks the key window from the foreground-active `UIWindowScene` instead of the deprecated application-level `keyWindow`.
 
 ### Version 4.5.0 *(3 December 2026)*

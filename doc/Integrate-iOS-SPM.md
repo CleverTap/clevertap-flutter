@@ -1,6 +1,6 @@
 ## 📦 iOS Integration via Swift Package Manager (SPM)
 
-Flutter introduced Swift Package Manager support as an **opt-in** feature in Flutter 3.24, and it became the **default** package manager in Flutter 3.44. The CleverTap Flutter plugin from v4.2.0 ships a `Package.swift` alongside its podspec, so both package managers resolve the same native SDK version (`CleverTap-iOS-SDK 7.9.1`).
+Flutter introduced Swift Package Manager support as an **opt-in** feature in Flutter 3.24, and it became the **default** package manager in Flutter 3.44. The CleverTap Flutter plugin from v4.2.0 ships a `Package.swift` alongside its podspec, so both package managers resolve the same native SDK version (`CleverTap-iOS-SDK 7.9.2`).
 
 > **Minimum requirements for SPM integration**
 > - Flutter 3.24+ (opt-in) - enabled by default from Flutter 3.44
@@ -107,7 +107,7 @@ These guards ensure your app compiles correctly regardless of which package mana
 
 | | CocoaPods | SPM |
 |---|---|---|
-| SDK version pinned | `7.9.1` | `7.9.1` |
+| SDK version pinned | `7.9.2` | `7.9.2` |
 | Deployment target | `15.0` | `15.0` |
 | Opt-in required | No | Yes on Flutter 3.24–3.43; default from 3.44 |
 

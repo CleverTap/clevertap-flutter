@@ -1,8 +1,8 @@
 PODS:
-  - CleverTap-iOS-SDK (7.9.1):
+  - CleverTap-iOS-SDK (7.9.2):
     - SDWebImage (~> 5.11)
-  - clevertap_plugin (4.3.0):
-    - CleverTap-iOS-SDK (= 7.9.1)
+  - clevertap_plugin (5.0.0):
+    - CleverTap-iOS-SDK (= 7.9.2)
     - Flutter
   - Firebase/CoreOnly (10.25.0):
     - FirebaseCore (= 10.25.0)
@@ -83,8 +83,9 @@ DEPENDENCIES:
   - Flutter (from `Flutter`)
 
 SPEC REPOS:
-  trunk:
+  https://github.com/CleverTap/podspecs.git:
     - CleverTap-iOS-SDK
+  trunk:
     - Firebase
     - FirebaseCore
     - FirebaseCoreInternal
@@ -107,8 +108,8 @@ EXTERNAL SOURCES:
     :path: Flutter
 
 SPEC CHECKSUMS:
-  CleverTap-iOS-SDK: a590ce5b3fd517a78aed83e5714c0140f1aca8d4
-  clevertap_plugin: 0bcdc7098f9d12e0f8ee67865f011b18b4c6187b
+  CleverTap-iOS-SDK: 8ce737062f78b7c6a238d8cf36ea061313eb658d
+  clevertap_plugin: 0d1c5d53094d00b30958f52c69f40c721905c3e3
   Firebase: 0312a2352584f782ea56f66d91606891d4607f06
   firebase_core: a626d00494efa398e7c54f25f1454a64c8abf197
   firebase_messaging: 06391e8f35dc65a00c56580266285263d2861f10
@@ -123,6 +124,6 @@ SPEC CHECKSUMS:
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
 
-PODFILE CHECKSUM: 4411063d81d608db5a091bcc89655f459e3cfaf7
+PODFILE CHECKSUM: 14eb2f7ae2d1f00d7bd42c72a7a17a6fbe9900fd
 
 COCOAPODS: 1.17.0
