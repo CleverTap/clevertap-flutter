@@ -34,6 +34,8 @@
   * Fixes client-side In-Apps not being removed when the server sends an empty list.
   * Fixes two SDK instances being created for the same account when it is first used from two threads at the same time, for example from a push receiver and the app.
   * Product Config and Feature Flag calls no longer crash when the SDK has no controller for the account; getters return `null` and other calls do nothing.
+  * Fixes `createNotificationChannelWithGroupIdAndSound` ignoring the `sound`, so the channel was created without the custom sound.
+  * Fixes integer values larger than 2,147,483,647 being dropped from `getVariables` and the variables callbacks.
 * **[iOS Platform]**
   * Fixes events recorded after `onUserLogin` being queued again on every call and never sent.
   * Fixes In-App layouts on foldable iPhones to fit the active screen and avoid system UI. HTML In-Apps now resize correctly on rotation and unfolding, with close buttons positioned safely.
