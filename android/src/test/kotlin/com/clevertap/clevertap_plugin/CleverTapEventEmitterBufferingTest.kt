@@ -55,6 +55,11 @@ class CleverTapEventEmitterBufferingTest {
 
     private lateinit var messenger: RecordingMessenger
 
+    // The emitter is a singleton shared by every test class: what a test replaces is put
+    // back in tearDown, so no other test sees these fakes.
+    private lateinit var savedSender: (CleverTapEvent, Any?) -> Unit
+    private lateinit var savedDefaultAccountId: () -> String?
+
     /** Waits for the emitter's worker, then runs what it posted to the main thread. */
     private fun settle() {
         CleverTapEventEmitter.awaitIdle()
@@ -77,6 +82,10 @@ class CleverTapEventEmitterBufferingTest {
         assertTrue("$bufferable must be bufferable", bufferable.bufferable)
         assertFalse("$immediate must not be bufferable", immediate.bufferable)
 
+        savedSender = CleverTapEventEmitter.sender
+        savedDefaultAccountId = CleverTapEventEmitter.defaultAccountId
+        CleverTapEventEmitter.defaultAccountId = { null }
+
         messenger = RecordingMessenger()
         CleverTapPlugin.nativeToDartMethodChannelSet.clear()
         CleverTapPlugin.nativeToDartMethodChannelSet.add(
@@ -92,6 +101,8 @@ class CleverTapEventEmitterBufferingTest {
         CleverTapPlugin.nativeToDartMethodChannelSet.clear()
         CleverTapEventEmitter.resetAllBuffers(enableBuffers = true)
         settle()
+        CleverTapEventEmitter.sender = savedSender
+        CleverTapEventEmitter.defaultAccountId = savedDefaultAccountId
     }
 
     @Test
@@ -119,6 +130,35 @@ class CleverTapEventEmitterBufferingTest {
         CleverTapEventEmitter.flushBuffer(bufferable)
 
         assertEquals(listOf<Any?>("once"), args())
+    }
+
+    // startEmission is what production calls when Dart sets its handler.
+    @Test
+    fun `startEmission sends the held events in the order they were emitted`() {
+        CleverTapEventEmitter.emit(bufferable, "a")
+        CleverTapEventEmitter.emit(bufferable, "b")
+        assertTrue("nothing should reach Dart yet", sent().isEmpty())
+
+        CleverTapEventEmitter.startEmission(bufferable)
+
+        assertEquals(listOf(bufferableName, bufferableName), names())
+        assertEquals(listOf<Any?>("a", "b"), args())
+    }
+
+    @Test
+    fun `startEmission for an account sends only that account's held events, in order`() {
+        CleverTapEventEmitter.emit(bufferable, "B", "b1")
+        CleverTapEventEmitter.emit(bufferable, "C", "c1")
+        CleverTapEventEmitter.emit(bufferable, "B", "b2")
+
+        CleverTapEventEmitter.startEmission(bufferable, "B")
+
+        assertEquals(listOf<Any?>("b1", "b2"), args())
+
+        // account B is live now; account C is still held
+        CleverTapEventEmitter.emit(bufferable, "B", "b3")
+        CleverTapEventEmitter.emit(bufferable, "C", "c2")
+        assertEquals(listOf<Any?>("b1", "b2", "b3"), args())
     }
 
     @Test
@@ -150,8 +190,22 @@ class CleverTapEventEmitterBufferingTest {
         val envelope = sent().single().arguments as Map<*, *>
         assertEquals(true, envelope[CleverTapEventEmitter.ENVELOPE_MARKER])
         assertEquals(null, envelope["accountId"])
-        assertEquals(true, envelope["isDefault"])
         assertEquals("now", envelope["payload"])
+    }
+
+    // isDefault tells Dart whether the event belongs to the default account. It is true for
+    // the default account's ID and for no account ID, and false for any other account.
+    @Test
+    fun `envelope marks only the default account as default`() {
+        CleverTapEventEmitter.defaultAccountId = { "DEF" }
+
+        CleverTapEventEmitter.emit(immediate, "DEF", "d")
+        CleverTapEventEmitter.emit(immediate, "OTHER", "o")
+        CleverTapEventEmitter.emit(immediate, null, "n")
+
+        val envelopes = sent().map { it.arguments as Map<*, *> }
+        assertEquals(listOf("DEF", "OTHER", null), envelopes.map { it["accountId"] })
+        assertEquals(listOf(true, false, true), envelopes.map { it["isDefault"] })
     }
 
     @Test
