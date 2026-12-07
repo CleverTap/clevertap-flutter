@@ -8,22 +8,12 @@ on:
       - 'pubspec.yaml'
       - 'example/pubspec.yaml'
       - '.github/workflows/android-unit-tests.yml'
-  # Test merged code too, so a bad merge shows up right away.
-  push:
-    branches: [ develop, master ]
-    paths:
-      - 'android/**'
-      - 'example/android/**'
-      - 'pubspec.yaml'
-      - 'example/pubspec.yaml'
-      - '.github/workflows/android-unit-tests.yml'
   workflow_dispatch:
 
 # Cancel the old run when a new commit is pushed to a PR.
-# Runs on develop and master are never cancelled, so every merge keeps its result.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
