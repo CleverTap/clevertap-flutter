@@ -203,6 +203,29 @@ public void onCreate() {
 
 - Call it on the main thread, in `Application.onCreate()`. A call from another thread is moved to the main thread with an error log, and a push that opened the app may then be missed.
 - The config is the native `CleverTapInstanceConfig`, so every native setting is available.
+
+In Kotlin, `CleverTapInstanceConfig.createInstance` returns a nullable config (Android SDK 9.0.0 and above), and `CleverTapLaunchConfig` accepts it. A launch config with a null config is skipped with a warning:
+
+```kotlin
+import com.clevertap.android.sdk.ActivityLifecycleCallback
+import com.clevertap.android.sdk.CleverTapInstanceConfig
+import com.clevertap.clevertap_plugin.CleverTapApplication
+import com.clevertap.clevertap_plugin.CleverTapLaunchConfig
+
+class MyApplication : CleverTapApplication() {
+
+    override fun onCreate() {
+        ActivityLifecycleCallback.register(this)
+        super.onCreate() // creates the default account, then the launch configs
+    }
+
+    override fun launchConfigs(): List<CleverTapLaunchConfig> {
+        val insurance =
+            CleverTapInstanceConfig.createInstance(this, "INSURANCE-ACCOUNT-ID", "INSURANCE-TOKEN", "eu1")
+        return listOf(CleverTapLaunchConfig(insurance))
+    }
+}
+```
 - If you use custom templates, register them before `super.onCreate()` (see [Custom templates per account](#custom-templates-per-account)).
 - An account that cannot be created is logged and skipped. The other accounts are still created, and app start never crashes because of it.
 

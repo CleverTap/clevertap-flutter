@@ -9,6 +9,7 @@
   * Adds support for Android 17 (API 37). Your app needs nothing new to use it: `compileSdk` 35+, Android Gradle Plugin 8.1.1+ and `minSdk` 23, the same as before.
   * If your app targets Android 17, it can no longer keep a portrait lock on tablets (600dp and up). Portrait-only In-Apps are not shown in landscape, except header, footer and PIP In-Apps. Select both Portrait and Landscape when you create the campaign.
   * The SDK now also tries to send queued events when the app moves to the background. Offline events stay queued and are sent later.
+  * `CleverTapLaunchConfig` now accepts a nullable `config`, because `CleverTapInstanceConfig.createInstance` returns a nullable value in Android SDK 9.0.0. Kotlin apps can pass the result directly. A launch config with a null config is skipped with a warning.
 
 * **[iOS Platform]**
   * Supports [CleverTap iOS SDK v7.9.2](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/CHANGELOG.md#version-792-december-1-2026).
