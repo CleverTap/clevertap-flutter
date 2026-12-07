@@ -1,14 +1,18 @@
 name: Flutter Unit Tests
 
 on:
+  # Pull requests into any branch (develop, master, release, feature, task).
   pull_request:
+  # Test the merged code too, so a bad merge shows up right away.
+  push:
     branches: [ develop, master ]
   workflow_dispatch:
 
 # Cancel the old run when a new commit is pushed to a PR.
+# Other runs get their own group and are never cancelled, so every merge keeps its result.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

@@ -1,7 +1,17 @@
 name: Android Unit Tests
 
 on:
+  # Pull requests into any branch.
   pull_request:
+    paths:
+      - 'android/**'
+      - 'example/android/**'
+      - 'pubspec.yaml'
+      - 'example/pubspec.yaml'
+      - '.github/workflows/android-unit-tests.yml'
+  # Test the merged code too, so a bad merge shows up right away.
+  push:
+    branches: [ develop, master ]
     paths:
       - 'android/**'
       - 'example/android/**'
@@ -11,9 +21,10 @@ on:
   workflow_dispatch:
 
 # Cancel the old run when a new commit is pushed to a PR.
+# Other runs get their own group and are never cancelled, so every merge keeps its result.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -40,8 +51,11 @@ jobs:
           flutter-version: 3.41.9
           cache: true
 
+      # Only runs on develop save the Gradle cache. Pull requests read it.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       # build.gradle also holds the plugin and SDK versions, so hashing the whole
       # file would change the cache key on every release. Use only the Robolectric
