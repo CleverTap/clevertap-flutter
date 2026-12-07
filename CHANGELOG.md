@@ -1,6 +1,6 @@
 ## CHANGE LOG
 
-### Version 5.0.0 *(4 December 2026)*
+### Version 5.0.0 *(7 December 2026)*
 -------------------------------------------
 **What's new**
 
@@ -12,13 +12,12 @@
 
 * **[iOS Platform]**
   * Supports [CleverTap iOS SDK v7.9.2](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/CHANGELOG.md#version-792-december-1-2026).
-  * Adds support for Xcode 27 and iOS 27.
   * Advanced In-App Builder Interstitial (center) In-Apps now draw their overlay edge to edge, behind the status bar and home indicator. Advanced In-App Builder Footer In-Apps now sit flush with the bottom edge of the screen.
-  * Apps built with the iOS 26 or 27 SDK must adopt the UIScene lifecycle. The only CleverTap feature affected is deep link attribution through `openURL` swizzling; push handling is unchanged. See the native [iOS 27 Support doc](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/docs/iOS27Support.md).
+  * Adds support for Xcode 27 and iOS 27. Apps built with the iOS 26 SDK or later must adopt the `UIScene` lifecycle, or they fail to launch on iOS 27. The only CleverTap feature affected is deep link attribution through `openURL` swizzling; push handling is unchanged. See [Integrate-iOS](doc/Integrate-iOS.md) and the example app for a reference `SceneDelegate` and scene manifest, and the native [iOS 27 Support doc](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/docs/iOS27Support.md).
 
 **Breaking Changes**
 * **[iOS Platform]**
-  * The minimum iOS version is now **iOS 15.0** (previously iOS 9.0 for CocoaPods and iOS 13.0 for Swift Package Manager). Set `platform :ios, '15.0'` in your app's `ios/Podfile` and raise the Runner target's deployment target to 15.0. CocoaPods users may also need a `post_install` hook that raises every pod target to iOS 15, because dependencies such as `SDWebImage` carry lower minimums.
+  * The minimum iOS version is now **iOS 15.0** (previously iOS 9.0 for CocoaPods and iOS 13.0 for Swift Package Manager). Set `platform :ios, '15.0'` in your app's `ios/Podfile`, raise the Runner target's deployment target to 15.0, and force `IPHONEOS_DEPLOYMENT_TARGET` to `15.0` in `post_install` after `flutter_additional_ios_build_settings`, as Xcode 27 refuses to build anything lower. See [Integrate-iOS](doc/Integrate-iOS.md).
 
 * **[Android Platform]**
   * ExoPlayer (`com.google.android.exoplayer2`) is no longer supported. **Add AndroidX Media3 to your app's `android/app/build.gradle` before updating.** Without Media3, video and audio In-Apps are not shown, and App Inbox messages with video or audio are removed from the device. See [Migrating from ExoPlayer to Media3](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
@@ -34,6 +33,7 @@
   * Fixes In-App layouts on foldable iPhones to fit the active screen and avoid system UI. HTML In-Apps now resize correctly on rotation and unfolding, with close buttons positioned safely.
   * Fixes a full screen HTML In-App being pushed up under the status bar.
   * Fixes an Advanced In-App Builder Footer showing at a different height on iOS 26 and iOS 27.
+  * Fixes App Inbox presentation under the `UIScene` lifecycle. `ct_keyWindow` now picks the key window from the foreground-active `UIWindowScene` instead of the deprecated application-level `keyWindow`.
 
 ### Version 4.5.0 *(3 December 2026)*
 -------------------------------------------
