@@ -18,6 +18,12 @@
 **Breaking Changes**
 * **[iOS Platform]**
   * The minimum iOS version is now **iOS 15.0** (previously iOS 9.0 for CocoaPods and iOS 13.0 for Swift Package Manager). Set `platform :ios, '15.0'` in your app's `ios/Podfile`, raise the Runner target's deployment target to 15.0, and force `IPHONEOS_DEPLOYMENT_TARGET` to `15.0` in `post_install` after `flutter_additional_ios_build_settings`, as Xcode 27 refuses to build anything lower. See [Integrate-iOS](doc/Integrate-iOS.md).
+  * CleverTap iOS SDK 7.9.2 is not on CocoaPods trunk. It is only in CleverTap's own specs repo. Add both `source` lines to the top of your app's `ios/Podfile`, then run `pod install --repo-update` from the `ios/` directory. Without them, `pod install` fails. See [Integrate-iOS](doc/Integrate-iOS.md#cocoapods-source-required-to-keep-receiving-updates).
+
+    ```ruby
+    source 'https://github.com/CleverTap/podspecs.git'
+    source 'https://cdn.cocoapods.org/'
+    ```
 
 * **[Android Platform]**
   * ExoPlayer (`com.google.android.exoplayer2`) is no longer supported. **Add AndroidX Media3 to your app's `android/app/build.gradle` before updating.** Without Media3, video and audio In-Apps are not shown, and App Inbox messages with video or audio are removed from the device. See [Migrating from ExoPlayer to Media3](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
