@@ -6,6 +6,7 @@
 
 * **[Android Platform]**
   * Supports [CleverTap Android SDK v9.0.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-900-december-3-2026).
+  * If your app uses Push Templates, Geofence or Huawei Push, update them together with the core SDK: Push Templates 2.8.0, Geofence 1.5.0 and Huawei Push 1.6.0. See the [Android SDK 9.0.0 upgrade guide](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/UPGRADING_TO_9.0.0.md).
   * Adds support for Android 17 (API 37). Your app needs nothing new to use it: `compileSdk` 35+, Android Gradle Plugin 8.1.1+ and `minSdk` 23, the same as before.
   * If your app targets Android 17, it can no longer keep a portrait lock on tablets (600dp and up). Portrait-only In-Apps are not shown in landscape, except header, footer and PIP In-Apps. Select both Portrait and Landscape when you create the campaign.
   * The SDK now also tries to send queued events when the app moves to the background. Offline events stay queued and are sent later.
@@ -33,7 +34,8 @@
 * **[Android Platform]**
   * Fixes client-side In-Apps not being removed when the server sends an empty list.
   * Fixes two SDK instances being created for the same account when it is first used from two threads at the same time, for example from a push receiver and the app.
-  * Product Config and Feature Flag calls no longer crash when the SDK has no controller for the account; getters return `null` and other calls do nothing.
+  * Product Config and Feature Flag calls no longer fail with a `PlatformException` when the account has no controller, for example an analytics-only account. Product Config getters return `null`, `getFeatureFlag` returns the default value you pass, and other calls do nothing.
+  * Fixes `eventGetDetail` failing with a `PlatformException` for an event that was never recorded. It now returns an empty map, the same as iOS.
   * Fixes `createNotificationChannelWithGroupIdAndSound` ignoring the `sound`. Android cannot change the sound of a channel that already exists, so to get the sound on devices that already have the channel, use a new channel id.
   * Fixes `getVariables` and the variables callbacks (`onVariablesChanged`, `onValueChanged` and similar) leaving out number variables bigger than 2,147,483,647, for example `5000000000`.
   * The payload of `onKilledStateNotificationClicked` now also includes number values bigger than 2,147,483,647, the same as the foreground push click. For example, it now has `omr_invoke_time_in_millis`.
