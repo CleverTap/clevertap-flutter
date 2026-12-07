@@ -21,7 +21,8 @@ const Color ctBlueDark = Color(0xFF0B3C70);
 const Color ctBlueTint = Color(0xFFDCE8F7);
 const Color ctSurface = Color(0xFFF4F8FD);
 const Color ctInk = Color(0xFF16222E);
-const Color ctInkMuted = Color(0xFF6B7F92);
+// 5.10:1 on white, clearing the WCAG AA 4.5:1 minimum for normal text.
+const Color ctInkMuted = Color(0xFF5E7083);
 
 final ThemeData ctTheme = ThemeData(
   useMaterial3: true,
