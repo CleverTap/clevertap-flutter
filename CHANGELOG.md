@@ -35,7 +35,8 @@
   * Fixes two SDK instances being created for the same account when it is first used from two threads at the same time, for example from a push receiver and the app.
   * Product Config and Feature Flag calls no longer crash when the SDK has no controller for the account; getters return `null` and other calls do nothing.
   * Fixes `createNotificationChannelWithGroupIdAndSound` ignoring the `sound`. Android cannot change the sound of a channel that already exists, so to get the sound on devices that already have the channel, use a new channel id.
-  * Fixes integer values larger than 2,147,483,647 being dropped from `getVariables` and the variables callbacks.
+  * Fixes `getVariables` and the variables callbacks (`onVariablesChanged`, `onValueChanged` and similar) leaving out number variables bigger than 2,147,483,647, for example `5000000000`.
+  * The payload of `onKilledStateNotificationClicked` now also includes number values bigger than 2,147,483,647, the same as the foreground push click. For example, it now has `omr_invoke_time_in_millis`.
 * **[iOS Platform]**
   * Fixes events recorded after `onUserLogin` being queued again on every call and never sent.
   * Fixes In-App layouts on foldable iPhones to fit the active screen and avoid system UI. HTML In-Apps now resize correctly on rotation and unfolding, with close buttons positioned safely.
