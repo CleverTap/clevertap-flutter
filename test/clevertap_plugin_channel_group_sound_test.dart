@@ -23,7 +23,8 @@ void main() {
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  test('createNotificationChannelWithGroupId calls its own handler without sound',
+  test(
+      'createNotificationChannelWithGroupId calls its own handler without sound',
       () async {
     await CleverTapPlugin.createNotificationChannelWithGroupId(
         'ch1', 'Offers', 'Offer alerts', 3, 'group1', true);
