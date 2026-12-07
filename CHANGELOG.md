@@ -21,7 +21,6 @@
 
 * **[Android Platform]**
   * ExoPlayer (`com.google.android.exoplayer2`) is no longer supported. **Add AndroidX Media3 to your app's `android/app/build.gradle` before updating.** Without Media3, video and audio In-Apps are not shown, and App Inbox messages with video or audio are removed from the device. See [Migrating from ExoPlayer to Media3](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
-  * The native SDK is now built Kotlin-first and needs Kotlin 1.9 or higher. If your app's `android/settings.gradle` pins the `org.jetbrains.kotlin.android` plugin, it must be 1.9 or higher.
 
 **Bug Fixes**
 * **[Android Platform]**
