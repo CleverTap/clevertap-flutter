@@ -49,7 +49,16 @@ jobs:
       # The Flutter version lives in one file, .github/flutter-version, for all workflows.
       - name: Read Flutter version
         id: flutter
-        run: echo "version=$(cat .github/flutter-version)" >> "$GITHUB_OUTPUT"
+        run: |
+          version=""
+          if [ -f .github/flutter-version ]; then
+            version=$(tr -d '[:space:]' < .github/flutter-version)
+          fi
+          if [ -z "$version" ]; then
+            echo "::error::.github/flutter-version is missing or empty"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
@@ -58,11 +67,11 @@ jobs:
           flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
 
-      # Only runs on develop save the Gradle cache. Pull requests read it.
+      # Only runs on develop and master save the Gradle cache. Pull requests read it.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/master' }}
 
       # build.gradle also holds the plugin and SDK versions, so hashing the whole
       # file would change the cache key on every release. Use only the Robolectric
@@ -100,7 +109,7 @@ jobs:
       # The "tests" number in the report also counts skipped tests, so subtract them.
       - name: Check that tests ran
         run: |
-          reports=$(cat example/build/clevertap_plugin/test-results/testDebugUnitTest/*.xml 2>/dev/null | grep -o '<testsuite [^>]*>')
+          reports=$(cat example/build/clevertap_plugin/test-results/testDebugUnitTest/*.xml 2>/dev/null | grep -o '<testsuite [^>]*>' || true)
           found=$(echo "$reports" | grep -o ' tests="[0-9]*"' | grep -o '[0-9]*' | awk '{s+=$1} END{print s+0}')
           skipped=$(echo "$reports" | grep -o ' skipped="[0-9]*"' | grep -o '[0-9]*' | awk '{s+=$1} END{print s+0}')
           ran=$((found - skipped))

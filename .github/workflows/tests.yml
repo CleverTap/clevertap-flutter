@@ -29,7 +29,16 @@ jobs:
       # The Flutter version lives in one file, .github/flutter-version, for all workflows.
       - name: Read Flutter version
         id: flutter
-        run: echo "version=$(cat .github/flutter-version)" >> "$GITHUB_OUTPUT"
+        run: |
+          version=""
+          if [ -f .github/flutter-version ]; then
+            version=$(tr -d '[:space:]' < .github/flutter-version)
+          fi
+          if [ -z "$version" ]; then
+            echo "::error::.github/flutter-version is missing or empty"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
