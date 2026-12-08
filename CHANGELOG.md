@@ -31,6 +31,8 @@
     ```
 
 * **[Android Platform]**
+  * Kotlin code in your app that calls the CleverTap Android SDK directly may need null-safety fixes. Android SDK 9.0.0 marks values that can be null as `T?`, for example `CleverTapAPI.getDefaultInstance()`, `CleverTapInstanceConfig.createInstance()` and the plugin's `CleverTapLaunchConfig.config`. Java code is not affected. See the [Android SDK 9.0.0 upgrade guide](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/UPGRADING_TO_9.0.0.md).
+  * The plugin's Android module now declares `minSdk` 23, the same as the CleverTap Android SDK. If your app uses `tools:overrideLibrary="com.clevertap.android.sdk"` to support an older Android version, also add `com.clevertap.clevertap_plugin` to it.
   * ExoPlayer (`com.google.android.exoplayer2`) is no longer supported. **Add AndroidX Media3 to your app's `android/app/build.gradle` before updating.** Without Media3, video and audio In-Apps are not shown, and App Inbox messages with video or audio are removed from the device. See [Migrating from ExoPlayer to Media3](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
 
 **Bug Fixes**

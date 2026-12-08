@@ -85,6 +85,16 @@ class DartToNativePlatformCommunicator(
         internal fun scalarArgumentOf(arguments: Any?): Any? =
             if (arguments is Map<*, *>) arguments["value"] else arguments
 
+        /**
+         * The answer to getFeatureFlag. [flag] is null when the account has no feature flag
+         * controller (an analytics-only account, or just after start), and then the caller's
+         * [defaultValue] is the answer, as on iOS.
+         * Example: (null, true) -> true; (false, true) -> false.
+         */
+        @VisibleForTesting
+        internal fun featureFlagAnswer(flag: Boolean?, defaultValue: Boolean): Boolean =
+            flag ?: defaultValue
+
         /** What Dart's startEmission asks for: an event, and the account whose handler was set. */
         internal data class StartEmissionRequest(val eventName: String, val accountId: String?)
 
@@ -1835,7 +1845,7 @@ class DartToNativePlatformCommunicator(
         if (instance != null) {
             // No controller (analytics-only account, or just after start): answer with the
             // default, as iOS does.
-            result.success(instance.featureFlag()?.get(key, defaultValue) ?: defaultValue)
+            result.success(featureFlagAnswer(instance.featureFlag()?.get(key, defaultValue), defaultValue))
         } else {
             answerValueWithoutInstance(call, result)
         }
