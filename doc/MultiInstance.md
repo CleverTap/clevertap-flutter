@@ -203,6 +203,8 @@ public void onCreate() {
 
 - Call it on the main thread, in `Application.onCreate()`. A call from another thread is moved to the main thread with an error log, and a push that opened the app may then be missed.
 - The config is the native `CleverTapInstanceConfig`, so every native setting is available.
+- If you use custom templates, register them before `super.onCreate()` (see [Custom templates per account](#custom-templates-per-account)).
+- An account that cannot be created is logged and skipped. The other accounts are still created, and app start never crashes because of it.
 
 In Kotlin, `CleverTapInstanceConfig.createInstance` returns a nullable config (Android SDK 9.0.0 and above), and `CleverTapLaunchConfig` accepts it. A launch config with a null config is skipped with a warning:
 
@@ -226,8 +228,6 @@ class MyApplication : CleverTapApplication() {
     }
 }
 ```
-- If you use custom templates, register them before `super.onCreate()` (see [Custom templates per account](#custom-templates-per-account)).
-- An account that cannot be created is logged and skipped. The other accounts are still created, and app start never crashes because of it.
 
 #### iOS
 

@@ -18,6 +18,9 @@
   * Adds support for Xcode 27 and iOS 27. Apps built with the iOS 26 SDK or later must adopt the `UIScene` lifecycle, or they fail to launch on iOS 27. The only CleverTap feature affected is deep link attribution through `openURL` swizzling; push handling is unchanged. See [Integrate-iOS](doc/Integrate-iOS.md) and the example app for a reference `SceneDelegate` and scene manifest, and the native [iOS 27 Support doc](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/docs/iOS27Support.md).
 
 **Breaking Changes**
+* **[All Platforms]**
+  * The minimum Flutter version is now **3.24.0** (Dart 3.5), previously 1.17.0. On Flutter older than 3.35, set `compileSdk` 35+, Android Gradle Plugin 8.1.1+ and `minSdk` 23+ in your app, because Flutter's defaults are lower. On Flutter older than 3.50, set iOS 15.0 as described below.
+
 * **[iOS Platform]**
   * The minimum iOS version is now **iOS 15.0** (previously iOS 9.0 for CocoaPods and iOS 13.0 for Swift Package Manager). Set `platform :ios, '15.0'` in your app's `ios/Podfile`, raise the Runner target's deployment target to 15.0, and force `IPHONEOS_DEPLOYMENT_TARGET` to `15.0` in `post_install` after `flutter_additional_ios_build_settings`, as Xcode 27 refuses to build anything lower. See [Integrate-iOS](doc/Integrate-iOS.md).
   * CleverTap iOS SDK 7.9.2 is not on CocoaPods trunk. It is only in CleverTap's own specs repo. Add both `source` lines to the top of your app's `ios/Podfile`, then run `pod install --repo-update` from the `ios/` directory. Without them, `pod install` fails. See [Integrate-iOS](doc/Integrate-iOS.md#cocoapods-source-required-to-keep-receiving-updates).
