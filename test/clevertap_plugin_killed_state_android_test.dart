@@ -20,10 +20,10 @@ void main() {
 
   setUp(() {
     calls.clear();
-    // This call reads a map back, so answer with one.
+    // Android answers this call with null.
     messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
       calls.add(call);
-      return <String, dynamic>{};
+      return null;
     });
   });
 

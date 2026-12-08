@@ -6,7 +6,9 @@ import 'package:clevertap_plugin/clevertap_plugin.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const MethodChannel channel = MethodChannel('clevertap_plugin/dart_to_native');
+  const MethodChannel channel = MethodChannel(
+    'clevertap_plugin/dart_to_native',
+  );
 
   Map<dynamic, dynamic> testMap = new Map();
   testMap.putIfAbsent("key1", () => "val1");

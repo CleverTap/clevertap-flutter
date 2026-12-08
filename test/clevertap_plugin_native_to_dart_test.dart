@@ -226,8 +226,9 @@ void main() {
           'Age': {'oldValue': 29, 'newValue': 30},
         },
       ),
+      // iOS sends this flat map. The Android SDK never calls profileDataUpdated.
       _MapEvent(
-        'Android profile updated: the updates map, profile and events',
+        'iOS profile updated: {profile, events}',
         'profileDataUpdated',
         'profileSync',
         {
@@ -236,21 +237,6 @@ void main() {
           },
           'events': {
             'Added to cart': {'count': 2},
-          },
-        },
-      ),
-      _MapEvent(
-        'iOS profile updated: the same updates map under "updates"',
-        'profileDataUpdated',
-        'profileSync',
-        {
-          'updates': {
-            'profile': {
-              'Name': {'oldValue': 'Asha', 'newValue': 'Asha K'},
-            },
-            'events': {
-              'Added to cart': {'count': 2},
-            },
           },
         },
       ),
@@ -587,7 +573,8 @@ void main() {
         final live = callbackIdOf('onVariablesChanged');
 
         await fromNative('onVariablesChanged', payloadFor('unknown-id'));
-        expect(calls, isEmpty, reason: 'an unknown id must not reach a handler');
+        expect(calls, isEmpty,
+            reason: 'an unknown id must not reach a handler');
 
         // Control: the same registration still gets an event with its own id.
         await fromNative('onVariablesChanged', payloadFor(live));
@@ -610,7 +597,8 @@ void main() {
   });
 
   group('envelope', () {
-    test('an event with no envelope is treated as the default account', () async {
+    test('an event with no envelope is treated as the default account',
+        () async {
       await fromNativeBare('pushClickedPayloadReceived', {'wzrk_pn': 'true'});
 
       expect(handlersCalled(), ['pushClickedPayload']);
