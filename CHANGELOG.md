@@ -1,22 +1,57 @@
 ## CHANGE LOG
 
-### Version 5.0.0 *(7 December 2026)*
+### Version 5.0.0 *(11 December 2026)*
 -------------------------------------------
 **What's new**
 
+* **[Android Platform]**
+  * Supports [CleverTap Android SDK v9.0.1](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-901-december-11-2026), which includes all the changes of [v9.0.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-900-december-3-2026).
+  * If your app uses Push Templates, Geofence or Huawei Push, update them together with the core SDK: Push Templates 2.8.0, Geofence 1.5.0 and Huawei Push 1.6.0. See the [Android SDK 9.0.0 upgrade guide](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/UPGRADING_TO_9.0.0.md).
+  * Adds support for Android 17 (API 37). Your app needs nothing new to use it: `compileSdk` 35+, Android Gradle Plugin 8.1.1+ and `minSdk` 23, the same as before.
+  * If your app targets Android 17, it can no longer keep a portrait lock on tablets (600dp and up). Portrait-only In-Apps are not shown in landscape, except header, footer and PIP In-Apps. Select both Portrait and Landscape when you create the campaign.
+  * The SDK now also tries to send queued events when the app moves to the background. Offline events stay queued and are sent later.
+  * `CleverTapLaunchConfig` now accepts a nullable `config`, because `CleverTapInstanceConfig.createInstance` returns a nullable value in Android SDK 9.0.0. Kotlin apps can pass the result directly. A launch config with a null config is skipped with a warning.
+
 * **[iOS Platform]**
   * Supports [CleverTap iOS SDK v7.9.2](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/CHANGELOG.md#version-792-december-1-2026).
-  * Adds iOS 27 support. Apps built with the iOS 26 SDK or later must adopt the `UIScene` lifecycle, or they fail to launch on iOS 27. See [Integrate-iOS](doc/Integrate-iOS.md) and the example app for a reference `SceneDelegate` and scene manifest.
+  * Advanced In-App Builder Interstitial (center) In-Apps now draw their overlay edge to edge, behind the status bar and home indicator. Advanced In-App Builder Footer In-Apps now sit flush with the bottom edge of the screen.
+  * Adds support for Xcode 27 and iOS 27. Apps built with the iOS 26 SDK or later must adopt the `UIScene` lifecycle, or they fail to launch on iOS 27. The only CleverTap feature affected is deep link attribution through `openURL` swizzling; push handling is unchanged. See [Integrate-iOS](doc/Integrate-iOS.md) and the example app for a reference `SceneDelegate` and scene manifest, and the native [iOS 27 Support doc](https://github.com/CleverTap/clevertap-ios-sdk/blob/master/docs/iOS27Support.md).
 
 **Breaking Changes**
+* **[All Platforms]**
+  * The minimum Flutter version is now **3.24.0** (Dart 3.5), previously 1.17.0. On Flutter older than 3.35, set `compileSdk` 35+, Gradle 8.0+, Android Gradle Plugin 8.1.1+, Kotlin Gradle plugin 1.8.22+ and `minSdk` 23+ in your app, because Flutter's defaults are lower. On Flutter older than 3.50, set iOS 15.0 as described below.
+
 * **[iOS Platform]**
-  * Raises the minimum iOS deployment target to 15.0. Set `platform :ios, '15.0'` in your `Podfile`, and force `IPHONEOS_DEPLOYMENT_TARGET` to `15.0` in `post_install` after `flutter_additional_ios_build_settings`, as Xcode 27 refuses to build anything lower. See [Integrate-iOS](doc/Integrate-iOS.md).
+  * The minimum iOS version is now **iOS 15.0** (previously iOS 9.0 for CocoaPods and iOS 13.0 for Swift Package Manager). Set `platform :ios, '15.0'` in your app's `ios/Podfile`, raise the Runner target's deployment target to 15.0, and force `IPHONEOS_DEPLOYMENT_TARGET` to `15.0` in `post_install` after `flutter_additional_ios_build_settings`, as Xcode 27 refuses to build anything lower. See [Integrate-iOS](doc/Integrate-iOS.md).
+  * CleverTap iOS SDK 7.9.2 is not on CocoaPods trunk. It is only in CleverTap's own specs repo. Add both `source` lines to the top of your app's `ios/Podfile`, then run `pod install --repo-update` from the `ios/` directory. Without them, `pod install` fails. See [Integrate-iOS](doc/Integrate-iOS.md#cocoapods-source-required-to-keep-receiving-updates).
+
+    ```ruby
+    source 'https://github.com/CleverTap/podspecs.git'
+    source 'https://cdn.cocoapods.org/'
+    ```
+
+* **[Android Platform]**
+  * Kotlin code in your app that calls the CleverTap Android SDK directly may need null-safety fixes. Android SDK 9.0.0 marks values that can be null as `T?`, for example `CleverTapInstanceConfig.createInstance()`, `CleverTapAPI.instanceWithConfig()`, `cleverTapID` and the plugin's `CleverTapLaunchConfig.config`. Java code is not affected. See the [Android SDK 9.0.0 upgrade guide](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/UPGRADING_TO_9.0.0.md).
+  * The plugin's Android module now declares `minSdk` 23, the same as the CleverTap Android SDK. If your app uses `tools:overrideLibrary="com.clevertap.android.sdk"` to support an older Android version, also add `com.clevertap.clevertap_plugin` to it.
+  * ExoPlayer (`com.google.android.exoplayer2`) is no longer supported. **Add AndroidX Media3 to your app's `android/app/build.gradle` before updating.** Without Media3, video and audio In-Apps are not shown, and App Inbox messages with video or audio are removed from the device. See [Migrating from ExoPlayer to Media3](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
 
 **Bug Fixes**
+* **[Android Platform]**
+  * Fixes client-side In-Apps not being removed when the server sends an empty list.
+  * Accounts created with `createInstance` after the app has started now send App Launched and can show In-Apps right away, instead of waiting until the app next comes to the foreground.
+  * Fixes a stopped In-App campaign being shown again on a later app start. In-Apps waiting in the SDK's saved queue are now removed when a new session starts: when the app starts, when the user comes back after more than 20 minutes, or when `onUserLogin` switches to a different user. This is the same as the iOS SDK. In-Apps that were waiting when the session ended are no longer shown in the next session.
+  * Fixes two SDK instances being created for the same account when it is first used from two threads at the same time, for example from a push receiver and the app.
+  * Product Config and Feature Flag calls no longer fail with a `PlatformException` when the account has no controller, for example an analytics-only account. Product Config getters return `null`, `getFeatureFlag` returns the default value you pass, and other calls do nothing.
+  * Fixes `eventGetDetail` failing with a `PlatformException` for an event that was never recorded. It now returns an empty map, the same as iOS.
+  * Fixes `createNotificationChannelWithGroupIdAndSound` ignoring the `sound`. Android cannot change the sound of a channel that already exists, so to get the sound on devices that already have the channel, use a new channel id.
+  * Fixes `getVariables` and the variables callbacks (`onVariablesChanged`, `onValueChanged` and similar) leaving out number variables bigger than 2,147,483,647, for example `5000000000`.
+  * The payload of `onKilledStateNotificationClicked` now also includes number values bigger than 2,147,483,647, the same as the foreground push click. For example, it now has `omr_invoke_time_in_millis`.
 * **[iOS Platform]**
-  * Fixes In-App layouts on foldable iPhones so they fit the active screen and avoid system UI. HTML In-Apps resize correctly on rotation and unfolding.
+  * Fixes events recorded after `onUserLogin` being queued again on every call and never sent.
+  * Fixes In-App layouts on foldable iPhones to fit the active screen and avoid system UI. HTML In-Apps now resize correctly on rotation and unfolding, with close buttons positioned safely.
+  * Fixes a full screen HTML In-App being pushed up under the status bar.
   * Fixes an Advanced In-App Builder Footer showing at a different height on iOS 26 and iOS 27.
-  * Fixes App Inbox presentation under the `UIScene` lifecycle. `ct_keyWindow` now picks the key window from the foreground-active `UIWindowScene` instead of the deprecated application-level `keyWindow`.
+  * Fixes App Inbox presentation under the `UIScene` lifecycle. App Inbox now opens on the key window of the foreground scene.
 
 ### Version 4.5.0 *(3 December 2026)*
 -------------------------------------------

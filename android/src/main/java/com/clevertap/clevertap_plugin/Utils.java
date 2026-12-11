@@ -1,5 +1,6 @@
 package com.clevertap.clevertap_plugin;
 
+import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.util.Log;
 
@@ -8,6 +9,10 @@ import com.clevertap.android.sdk.UTMDetail;
 import com.clevertap.android.sdk.displayunits.model.CleverTapDisplayUnit;
 import com.clevertap.android.sdk.events.EventDetail;
 import com.clevertap.android.sdk.inapp.CTLocalInApp;
+import com.clevertap.android.sdk.inapp.customtemplates.FunctionPresenter;
+import com.clevertap.android.sdk.inapp.customtemplates.JsonTemplatesProducer;
+import com.clevertap.android.sdk.inapp.customtemplates.TemplatePresenter;
+import com.clevertap.android.sdk.inapp.customtemplates.TemplateProducer;
 import com.clevertap.android.sdk.inbox.CTInboxMessage;
 import com.clevertap.android.sdk.pushnotification.PushType;
 import com.clevertap.android.sdk.usereventlogs.UserEventLog;
@@ -31,6 +36,18 @@ import java.util.Map;
 import java.util.Set;
 
 public class Utils {
+
+    /**
+     * The SDK's JSON template producer. Built here in Java because Android SDK 9.0.0 made
+     * JsonTemplatesProducer Kotlin-internal (Kotlin cannot reference it; it is still JVM-public).
+     * It is public again in 9.0.1. This helper stays so that an app that pins the SDK to 9.0.0
+     * still builds.
+     */
+    @SuppressLint("RestrictedApi")
+    static TemplateProducer jsonTemplatesProducer(String jsonDefinitions,
+            TemplatePresenter templatePresenter, FunctionPresenter functionPresenter) {
+        return new JsonTemplatesProducer(jsonDefinitions, templatePresenter, functionPresenter);
+    }
 
     static Map<String, Object> bundleToMap(Bundle extras) {
         if (extras == null) {

@@ -47,12 +47,7 @@ object CleverTapListenerProxy : AccountListenerProxy(null) {
      */
     @JvmStatic
     fun attachToInstance(instance: CleverTapAPI) {
-        val accountId = instance.accountId
-        if (accountId == null) {
-            Log.e(LOG_TAG, "Cannot attach listeners: the instance has no accountId")
-            return
-        }
-        val proxy = proxyFor(accountId)
+        val proxy = proxyFor(instance.accountId)
         // The unregister + register pair in attachTo is not atomic. Two overlapping attaches of one
         // account could both unregister (nothing there) and both register, and one push-permission
         // tap would then reach Dart twice. Today every attach runs on the main thread; the lock
@@ -74,12 +69,7 @@ object CleverTapListenerProxy : AccountListenerProxy(null) {
      */
     @JvmStatic
     fun attachPushAmpListener(instance: CleverTapAPI) {
-        val accountId = instance.accountId
-        if (accountId == null) {
-            Log.e(LOG_TAG, "Cannot attach the Push Amp listener: the instance has no accountId")
-            return
-        }
-        instance.setCTPushAmpListener(proxyFor(accountId))
+        instance.setCTPushAmpListener(proxyFor(instance.accountId))
     }
 
     /** The proxy for [accountId]: created once, then the same object every time. */

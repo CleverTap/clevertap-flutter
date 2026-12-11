@@ -206,6 +206,29 @@ public void onCreate() {
 - If you use custom templates, register them before `super.onCreate()` (see [Custom templates per account](#custom-templates-per-account)).
 - An account that cannot be created is logged and skipped. The other accounts are still created, and app start never crashes because of it.
 
+In Kotlin, `CleverTapInstanceConfig.createInstance` returns a nullable config (Android SDK 9.0.0 and above), and `CleverTapLaunchConfig` accepts it. A launch config with a null config is skipped with a warning:
+
+```kotlin
+import com.clevertap.android.sdk.ActivityLifecycleCallback
+import com.clevertap.android.sdk.CleverTapInstanceConfig
+import com.clevertap.clevertap_plugin.CleverTapApplication
+import com.clevertap.clevertap_plugin.CleverTapLaunchConfig
+
+class MyApplication : CleverTapApplication() {
+
+    override fun onCreate() {
+        ActivityLifecycleCallback.register(this)
+        super.onCreate() // creates the default account, then the launch configs
+    }
+
+    override fun launchConfigs(): List<CleverTapLaunchConfig> {
+        val insurance =
+            CleverTapInstanceConfig.createInstance(this, "INSURANCE-ACCOUNT-ID", "INSURANCE-TOKEN", "eu1")
+        return listOf(CleverTapLaunchConfig(insurance))
+    }
+}
+```
+
 #### iOS
 
 In `didFinishLaunchingWithOptions`, call `applicationDidLaunchWithOptions:launchConfigs:` instead of `applicationDidLaunchWithOptions:`:
@@ -384,7 +407,7 @@ Native messages appear in Logcat (Android) or the Xcode console (iOS). Dart mess
 | Killed-app pushes for Dart-created accounts | Not shown (Android) or not tapped through (iOS). Use launch configs. |
 | `onKilledStateNotificationClicked` (Android) | Runs for the default account's pushes only. Other accounts' taps reach their handle's `setCleverTapPushClickedPayloadReceivedHandler`. |
 | Push Amplification handler (Android) | Per account. Setting `setCleverTapPushAmpPayloadReceivedHandler` on B's handle means your handler draws B's Push Amplification notifications; accounts without the handler keep SDK drawing. See [Custom Push Amplification](Usage.md#custom-push-amplification). |
-| iOS once-callbacks for variables | With iOS SDK 7.9.0, `onOneTimeVariablesChanged` and `onceVariablesChangedAndNoDownloadsPending` registered before the values arrive run only for the first account that registers one. Registered after the values arrived, they run for every account. This is a bug in the iOS SDK. |
+| iOS once-callbacks for variables | With iOS SDK 7.9.x, `onOneTimeVariablesChanged` and `onceVariablesChangedAndNoDownloadsPending` registered before the values arrive run only for the first account that registers one. Registered after the values arrived, they run for every account. This is a bug in the iOS SDK. |
 | One visual in-app at a time | The native SDKs show one in-app at a time for the whole app, across accounts. Another account's in-app waits. |
 
 -----------
