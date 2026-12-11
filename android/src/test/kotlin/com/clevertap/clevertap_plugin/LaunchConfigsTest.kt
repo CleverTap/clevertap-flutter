@@ -1,6 +1,8 @@
 package com.clevertap.clevertap_plugin
 
+import com.clevertap.android.sdk.CleverTapInstanceConfig
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -88,5 +90,39 @@ class LaunchConfigsTest {
         val run = Run(listOf(Fake("B", cleverTapID = "my-id", customIds = false), Fake("C", cleverTapID = "id-c", customIds = true)))
         assertEquals(listOf("B", "C"), run.result)
         assertTrue(run.warnings.single().contains("B"))
+    }
+
+    // Since Android SDK 9.0.0, CleverTapInstanceConfig.createInstance returns a nullable config, and
+    // a Kotlin app passes it straight to CleverTapLaunchConfig. The nullable argument below must
+    // compile, and such an entry must be skipped with a warning, not crash or be created.
+    @Test
+    fun aNullConfig_isSkipped_withAWarning_andNothingIsCreated() {
+        val fromCreateInstance: CleverTapInstanceConfig? = null
+        val launchConfigs = listOf(
+            CleverTapLaunchConfig(fromCreateInstance),
+            CleverTapLaunchConfig(fromCreateInstance, "my-clevertap-id"),
+        )
+        val warnings = mutableListOf<String>()
+        var created = 0
+
+        val result = CleverTapLaunchInstances.createAll(
+            launchConfigs,
+            defaultAccountId = "DEF",
+            accountIdOf = { CleverTapLaunchInstances.accountIdOf(it) },
+            customIdIgnored = { CleverTapLaunchInstances.customIdIgnored(it) },
+            create = { created++; Any() },
+            wire = {},
+            log = { _, message -> warnings.add(message) },
+        )
+
+        assertTrue(result.isEmpty())
+        assertEquals(0, created)
+        assertEquals(2, warnings.size)
+        assertTrue(warnings.all { it.contains("no account ID") })
+    }
+
+    @Test
+    fun aNullConfig_hasNoAccountId() {
+        assertNull(CleverTapLaunchInstances.accountIdOf(CleverTapLaunchConfig(null)))
     }
 }

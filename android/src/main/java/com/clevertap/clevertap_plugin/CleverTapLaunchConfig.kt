@@ -14,11 +14,13 @@ import com.clevertap.android.sdk.CleverTapInstanceConfig
  * the tap. Listing B here creates it in `Application.onCreate` / `didFinishLaunching`, so B's push
  * is shown and B's tap reaches B (Dart then uses `CleverTapPlugin.getInstance('B')`).
  *
- * @param config the native config, so every SDK setting is available
+ * @param config the native config, so every SDK setting is available. It is nullable because
+ *   `CleverTapInstanceConfig.createInstance` returns null from Android SDK 9.0.0 when the account ID or
+ *   token is null. A launch config with a null config is skipped with a warning.
  * @param cleverTapID a custom CleverTap ID; used only when `config` enables custom IDs
  */
 class CleverTapLaunchConfig @JvmOverloads constructor(
-    val config: CleverTapInstanceConfig,
+    val config: CleverTapInstanceConfig?,
     val cleverTapID: String? = null,
 )
 
@@ -38,19 +40,29 @@ internal object CleverTapLaunchInstances {
         createAll(
             launchConfigs,
             defaultAccountId,
-            accountIdOf = { it.config.accountId },
-            customIdIgnored = { it.cleverTapID != null && !it.config.enableCustomCleverTapId },
+            accountIdOf = { accountIdOf(it) },
+            customIdIgnored = { customIdIgnored(it) },
             create = {
-                if (it.cleverTapID != null) {
-                    CleverTapAPI.instanceWithConfig(context, it.config, it.cleverTapID)
+                val config = it.config
+                if (config == null) {
+                    null
+                } else if (it.cleverTapID != null) {
+                    CleverTapAPI.instanceWithConfig(context, config, it.cleverTapID)
                 } else {
-                    CleverTapAPI.instanceWithConfig(context, it.config)
+                    CleverTapAPI.instanceWithConfig(context, config)
                 }
             },
             wire = { accountId -> CleverTapInstanceRegistry.resolve(context, accountId) },
             log = { error, message -> if (error) Log.e(TAG, message) else Log.w(TAG, message) },
         )
     }
+
+    /** The account ID of a launch config, or null when its config is null. */
+    internal fun accountIdOf(launchConfig: CleverTapLaunchConfig): String? = launchConfig.config?.accountId
+
+    /** True when a custom CleverTap ID is given but the config does not enable custom IDs. */
+    internal fun customIdIgnored(launchConfig: CleverTapLaunchConfig): Boolean =
+        launchConfig.cleverTapID != null && launchConfig.config?.enableCustomCleverTapId != true
 
     /**
      * The per-account rules, without Android, so tests can run them. Returns the accounts created.

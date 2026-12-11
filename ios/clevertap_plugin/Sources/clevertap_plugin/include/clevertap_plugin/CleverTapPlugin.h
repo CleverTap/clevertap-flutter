@@ -48,7 +48,7 @@ static NSString *const kCleverTapCustomTemplateClose                       = @"c
 /// One account that fails (for example a bad template definition) is logged and skipped; the
 /// others are still created.
 - (void)applicationDidLaunchWithOptions:(NSDictionary *)options launchConfigs:(NSArray<CleverTapPluginLaunchConfig *> *)launchConfigs;
-- (void)sceneWillConnectWithOptions:(UISceneConnectionOptions *)connectionOptions API_AVAILABLE(ios(13.0));
+- (void)sceneWillConnectWithOptions:(UISceneConnectionOptions *)connectionOptions;
 - (void)postNotificationWithName:(NSString *)name andBody:(NSDictionary *)body;
 
 @property NSString *launchDeepLink;
