@@ -5,7 +5,7 @@
 **What's new**
 
 * **[Android Platform]**
-  * Supports [CleverTap Android SDK v9.0.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-900-december-3-2026).
+  * Supports [CleverTap Android SDK v9.0.1](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-901-december-11-2026), which includes all the changes of [v9.0.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-900-december-3-2026).
   * If your app uses Push Templates, Geofence or Huawei Push, update them together with the core SDK: Push Templates 2.8.0, Geofence 1.5.0 and Huawei Push 1.6.0. See the [Android SDK 9.0.0 upgrade guide](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/UPGRADING_TO_9.0.0.md).
   * Adds support for Android 17 (API 37). Your app needs nothing new to use it: `compileSdk` 35+, Android Gradle Plugin 8.1.1+ and `minSdk` 23, the same as before.
   * If your app targets Android 17, it can no longer keep a portrait lock on tablets (600dp and up). Portrait-only In-Apps are not shown in landscape, except header, footer and PIP In-Apps. Select both Portrait and Landscape when you create the campaign.
@@ -38,6 +38,7 @@
 **Bug Fixes**
 * **[Android Platform]**
   * Fixes client-side In-Apps not being removed when the server sends an empty list.
+  * Fixes a stopped In-App campaign being shown again on a later app start. In-Apps waiting in the SDK's saved queue are now removed when a new session starts: when the app starts, when the user comes back after more than 20 minutes, or when `onUserLogin` switches to a different user. This is the same as the iOS SDK. In-Apps that were waiting when the session ended are no longer shown in the next session.
   * Fixes two SDK instances being created for the same account when it is first used from two threads at the same time, for example from a push receiver and the app.
   * Product Config and Feature Flag calls no longer fail with a `PlatformException` when the account has no controller, for example an analytics-only account. Product Config getters return `null`, `getFeatureFlag` returns the default value you pass, and other calls do nothing.
   * Fixes `eventGetDetail` failing with a `PlatformException` for an event that was never recorded. It now returns an empty map, the same as iOS.

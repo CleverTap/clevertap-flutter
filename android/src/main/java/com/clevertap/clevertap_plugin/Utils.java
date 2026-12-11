@@ -40,6 +40,8 @@ public class Utils {
     /**
      * The SDK's JSON template producer. Built here in Java because Android SDK 9.0.0 made
      * JsonTemplatesProducer Kotlin-internal (Kotlin cannot reference it; it is still JVM-public).
+     * It is public again in 9.0.1. This helper stays so that an app that pins the SDK to 9.0.0
+     * still builds.
      */
     @SuppressLint("RestrictedApi")
     static TemplateProducer jsonTemplatesProducer(String jsonDefinitions,
