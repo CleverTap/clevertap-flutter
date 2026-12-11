@@ -12,7 +12,7 @@ on:
       - '.github/flutter-version'
   # Test the merged code too, so a bad merge shows up right away.
   push:
-    branches: [ develop, master ]
+    branches: [ develop, master, 'release/**' ]
     paths:
       - 'android/**'
       - 'example/android/**'

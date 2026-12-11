@@ -5,7 +5,7 @@ on:
   pull_request:
   # Test the merged code too, so a bad merge shows up right away.
   push:
-    branches: [ develop, master ]
+    branches: [ develop, master, 'release/**' ]
   workflow_dispatch:
 
 # Cancel the old run when a new commit is pushed to a PR.
