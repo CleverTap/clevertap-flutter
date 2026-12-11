@@ -19,7 +19,7 @@
 
 **Breaking Changes**
 * **[All Platforms]**
-  * The minimum Flutter version is now **3.24.0** (Dart 3.5), previously 1.17.0. On Flutter older than 3.35, set `compileSdk` 35+, Android Gradle Plugin 8.1.1+ and `minSdk` 23+ in your app, because Flutter's defaults are lower. On Flutter older than 3.50, set iOS 15.0 as described below.
+  * The minimum Flutter version is now **3.24.0** (Dart 3.5), previously 1.17.0. On Flutter older than 3.35, set `compileSdk` 35+, Android Gradle Plugin 8.1.1+, Kotlin Gradle plugin 1.8.22+ and `minSdk` 23+ in your app, because Flutter's defaults are lower. On Flutter older than 3.50, set iOS 15.0 as described below.
 
 * **[iOS Platform]**
   * The minimum iOS version is now **iOS 15.0** (previously iOS 9.0 for CocoaPods and iOS 13.0 for Swift Package Manager). Set `platform :ios, '15.0'` in your app's `ios/Podfile`, raise the Runner target's deployment target to 15.0, and force `IPHONEOS_DEPLOYMENT_TARGET` to `15.0` in `post_install` after `flutter_additional_ios_build_settings`, as Xcode 27 refuses to build anything lower. See [Integrate-iOS](doc/Integrate-iOS.md).
