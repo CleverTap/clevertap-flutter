@@ -374,19 +374,17 @@ static NSString *const kCleverTapErrorCodeCreateFailed = @"ECREATE";
     [self applicationDidLaunchWithOptions:options];
 }
 
-- (void)sceneWillConnectWithOptions:(UISceneConnectionOptions *)connectionOptions API_AVAILABLE(ios(13.0)) {
+- (void)sceneWillConnectWithOptions:(UISceneConnectionOptions *)connectionOptions {
 
-    if (@available(iOS 13.0, *)) {
-        UNNotificationResponse *response = connectionOptions.notificationResponse;
-        if (response) {
-            NSDictionary *userInfo = response.notification.request.content.userInfo;
-            if (userInfo && userInfo[@"wzrk_dl"]) {
-                self.launchDeepLink = userInfo[@"wzrk_dl"];
-                NSLog(@"CleverTapFlutter: setting launch deeplink (scene): %@", self.launchDeepLink);
-            }
-            if (userInfo && [[self anyInstance] isCleverTapNotification:userInfo]) {
-                self.launchNotification = userInfo;
-            }
+    UNNotificationResponse *response = connectionOptions.notificationResponse;
+    if (response) {
+        NSDictionary *userInfo = response.notification.request.content.userInfo;
+        if (userInfo && userInfo[@"wzrk_dl"]) {
+            self.launchDeepLink = userInfo[@"wzrk_dl"];
+            NSLog(@"CleverTapFlutter: setting launch deeplink (scene): %@", self.launchDeepLink);
+        }
+        if (userInfo && [[self anyInstance] isCleverTapNotification:userInfo]) {
+            self.launchNotification = userInfo;
         }
     }
 }
@@ -697,22 +695,15 @@ static NSString *const kCleverTapErrorCodeCreateFailed = @"ECREATE";
 
 - (void)registerForPush:(FlutterMethodCall *)call withResult:(FlutterResult)result {
     
-    if (@available(iOS 10.0, *)) {
-        UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
-        [center requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionSound | UNAuthorizationOptionBadge)
-                              completionHandler:^(BOOL granted, NSError * _Nullable error) {
-            if (granted) {
-                dispatch_async(dispatch_get_main_queue(), ^(void) {
-                    [[UIApplication sharedApplication] registerForRemoteNotifications];
-                });
-            }
-        }];
-    } else {
-        // Fallback on earlier versions
-        UIUserNotificationSettings *settings = [UIUserNotificationSettings settingsForTypes:(UIUserNotificationTypeBadge | UIUserNotificationTypeAlert | UIUserNotificationTypeSound) categories:nil];
-        [[UIApplication sharedApplication] registerForRemoteNotifications];
-        [[UIApplication sharedApplication] registerUserNotificationSettings:settings];
-    }
+    UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
+    [center requestAuthorizationWithOptions:(UNAuthorizationOptionAlert | UNAuthorizationOptionSound | UNAuthorizationOptionBadge)
+                          completionHandler:^(BOOL granted, NSError * _Nullable error) {
+        if (granted) {
+            dispatch_async(dispatch_get_main_queue(), ^(void) {
+                [[UIApplication sharedApplication] registerForRemoteNotifications];
+            });
+        }
+    }];
     result(nil);
 }
 
@@ -1400,14 +1391,25 @@ static CleverTapEncryptionLevel ctEncryptionLevelFromString(NSString *level) {
 
 - (UIWindow *)ct_keyWindow {
 
-    if (@available(iOS 11.0, *)) {
-        for (UIWindow *window in [UIApplication sharedApplication].windows) {
-            if (window.isKeyWindow) {
-                return window;
-            }
+    UIWindow *fallback = nil;
+    for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if (![scene isKindOfClass:[UIWindowScene class]]) {
+            continue;
+        }
+        UIWindow *keyWindow = ((UIWindowScene *)scene).keyWindow;
+        if (!keyWindow) {
+            continue;
+        }
+        // A backgrounded scene's key window would present off-screen, so only
+        // settle for one if no foreground scene turns up.
+        if (scene.activationState == UISceneActivationStateForegroundActive) {
+            return keyWindow;
+        }
+        if (!fallback) {
+            fallback = keyWindow;
         }
     }
-    return [[UIApplication sharedApplication] keyWindow];
+    return fallback;
 }
 
 - (void)showInbox:(FlutterMethodCall *)call withResult:(FlutterResult)result {

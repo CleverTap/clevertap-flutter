@@ -85,6 +85,16 @@ class DartToNativePlatformCommunicator(
         internal fun scalarArgumentOf(arguments: Any?): Any? =
             if (arguments is Map<*, *>) arguments["value"] else arguments
 
+        /**
+         * The answer to getFeatureFlag. [flag] is null when the account has no feature flag
+         * controller (an analytics-only account, or just after start), and then the caller's
+         * [defaultValue] is the answer, as on iOS.
+         * Example: (null, true) -> true; (false, true) -> false.
+         */
+        @VisibleForTesting
+        internal fun featureFlagAnswer(flag: Boolean?, defaultValue: Boolean): Boolean =
+            flag ?: defaultValue
+
         /** What Dart's startEmission asks for: an event, and the account whose handler was set. */
         internal data class StartEmissionRequest(val eventName: String, val accountId: String?)
 
@@ -902,7 +912,7 @@ class DartToNativePlatformCommunicator(
             val accountVariables = variablesFor(instance)
             val variablesMap = call.argument<Map<String, Any>>("variables")!!
             for ((key, value) in variablesMap) {
-                accountVariables[key] = instance.defineVariable<Any>(key, value)
+                instance.defineVariable<Any>(key, value)?.let { accountVariables[key] = it }
             }
             result.success(null)
         } else {
@@ -914,7 +924,7 @@ class DartToNativePlatformCommunicator(
         val instance = instanceFor(call)
         if (instance != null) {
             val fileVar = call.argument<String>("fileVariable")
-            variablesFor(instance)[fileVar!!] = instance.defineFileVariable(fileVar)
+            instance.defineFileVariable(fileVar!!)?.let { variablesFor(instance)[fileVar] = it }
             result.success(null)
         } else {
             answerVoidWithoutInstance(call, result)
@@ -1172,7 +1182,7 @@ class DartToNativePlatformCommunicator(
     private fun getVariableValue(accountVariables: Map<String, Any>, name: String): Any {
         if (accountVariables.containsKey(name)) {
             val variable = accountVariables[name] as Var<*>?
-            return variable!!.value()
+            return variable!!.value()!!
         }
         throw IllegalArgumentException(
             "Variable name = $name does not exist. Make sure you set variable first."
@@ -1373,7 +1383,7 @@ class DartToNativePlatformCommunicator(
     private fun activate(call: MethodCall, result: MethodChannel.Result) {
         val instance = instanceFor(call)
         if (instance != null) {
-            instance.productConfig().activate()
+            instance.productConfig()?.activate()
             result.success(null)
         } else {
             answerVoidWithoutInstance(call, result)
@@ -1692,7 +1702,7 @@ class DartToNativePlatformCommunicator(
         val eventName = call.argument<String>("eventName")
         val instance = instanceFor(call)
         if (instance != null) {
-            val eventDetail: EventDetail = instance.getDetails(eventName)
+            val eventDetail: EventDetail? = instance.getDetails(eventName)
             result.success(Utils.eventDetailToMap(eventDetail))
         } else {
             answerValueWithoutInstance(call, result)
@@ -1735,7 +1745,7 @@ class DartToNativePlatformCommunicator(
     private fun fetch(call: MethodCall, result: MethodChannel.Result) {
         val instance = instanceFor(call)
         if (instance != null) {
-            instance.productConfig().fetch()
+            instance.productConfig()?.fetch()
             result.success(null)
         } else {
             answerVoidWithoutInstance(call, result)
@@ -1745,7 +1755,7 @@ class DartToNativePlatformCommunicator(
     private fun fetchAndActivate(call: MethodCall, result: MethodChannel.Result) {
         val instance = instanceFor(call)
         if (instance != null) {
-            instance.productConfig().fetchAndActivate()
+            instance.productConfig()?.fetchAndActivate()
             result.success(null)
         } else {
             answerVoidWithoutInstance(call, result)
@@ -1759,7 +1769,7 @@ class DartToNativePlatformCommunicator(
         val interval = call.argument<Int>("interval")!!
         val instance = instanceFor(call)
         if (instance != null) {
-            instance.productConfig().fetch(interval.toLong())
+            instance.productConfig()?.fetch(interval.toLong())
             result.success(null)
         } else {
             answerVoidWithoutInstance(call, result)
@@ -1788,7 +1798,7 @@ class DartToNativePlatformCommunicator(
         val key = call.argument<String>("key")
         val instance = instanceFor(call)
         if (instance != null) {
-            result.success(instance.productConfig().getBoolean(key))
+            result.success(instance.productConfig()?.getBoolean(key))
         } else {
             answerValueWithoutInstance(call, result)
         }
@@ -1812,7 +1822,7 @@ class DartToNativePlatformCommunicator(
         val key = call.argument<String>("key")
         val instance = instanceFor(call)
         if (instance != null) {
-            result.success(instance.productConfig().getDouble(key))
+            result.success(instance.productConfig()?.getDouble(key))
         } else {
             answerValueWithoutInstance(call, result)
         }
@@ -1833,7 +1843,9 @@ class DartToNativePlatformCommunicator(
         val defaultValue = call.argument<Boolean>("defaultValue")!!
         val instance = instanceFor(call)
         if (instance != null) {
-            result.success(instance.featureFlag().get(key, defaultValue))
+            // No controller (analytics-only account, or just after start): answer with the
+            // default, as iOS does.
+            result.success(featureFlagAnswer(instance.featureFlag()?.get(key, defaultValue), defaultValue))
         } else {
             answerValueWithoutInstance(call, result)
         }
@@ -1877,7 +1889,7 @@ class DartToNativePlatformCommunicator(
     private fun getLastFetchTimeStampInMillis(call: MethodCall, result: MethodChannel.Result) {
         val instance = instanceFor(call)
         if (instance != null) {
-            result.success(instance.productConfig().lastFetchTimeStampInMillis)
+            result.success(instance.productConfig()?.lastFetchTimeStampInMillis)
         } else {
             answerValueWithoutInstance(call, result)
         }
@@ -1887,7 +1899,7 @@ class DartToNativePlatformCommunicator(
         val key = call.argument<String>("key")
         val instance = instanceFor(call)
         if (instance != null) {
-            result.success(instance.productConfig().getLong(key))
+            result.success(instance.productConfig()?.getLong(key))
         } else {
             answerValueWithoutInstance(call, result)
         }
@@ -1897,7 +1909,7 @@ class DartToNativePlatformCommunicator(
         val key = call.argument<String>("key")
         val instance = instanceFor(call)
         if (instance != null) {
-            result.success(instance.productConfig().getString(key))
+            result.success(instance.productConfig()?.getString(key))
         } else {
             answerValueWithoutInstance(call, result)
         }
@@ -2421,7 +2433,7 @@ class DartToNativePlatformCommunicator(
         val defaults = call.argument<java.util.HashMap<String, Any>>("defaults")!!
         val instance = instanceFor(call)
         if (instance != null) {
-            instance.productConfig().setDefaults(defaults)
+            instance.productConfig()?.setDefaults(defaults)
             result.success(null)
         } else {
             answerVoidWithoutInstance(call, result)
@@ -2447,7 +2459,7 @@ class DartToNativePlatformCommunicator(
         val interval = call.argument<Int>("interval")!!
         val instance = instanceFor(call)
         if (instance != null) {
-            instance.productConfig().setMinimumFetchIntervalInSeconds(interval.toLong())
+            instance.productConfig()?.setMinimumFetchIntervalInSeconds(interval.toLong())
             result.success(null)
         } else {
             answerVoidWithoutInstance(call, result)

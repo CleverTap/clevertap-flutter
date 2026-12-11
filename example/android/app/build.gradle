@@ -53,7 +53,7 @@ flutter {
 dependencies {
     testImplementation 'junit:junit:4.13'
     //implementation fileTree('libs')
-    implementation "com.clevertap.android:push-templates:2.2.0"
+    implementation "com.clevertap.android:push-templates:2.8.0"
     implementation 'com.google.firebase:firebase-messaging:24.0.0'
     implementation 'androidx.core:core:1.13.1'
     implementation 'androidx.fragment:fragment:1.7.0'

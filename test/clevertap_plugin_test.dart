@@ -1,10 +1,14 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clevertap_plugin/clevertap_plugin.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const MethodChannel channel = MethodChannel('clevertap_plugin');
+  const MethodChannel channel = MethodChannel(
+    'clevertap_plugin/dart_to_native',
+  );
 
   Map<dynamic, dynamic> testMap = new Map();
   testMap.putIfAbsent("key1", () => "val1");
@@ -64,7 +68,8 @@ void main() {
 
   /// Cannot call Android/iOS code so have to mock return values here
   setUp(() {
-    channel.setMockMethodCallHandler((MethodCall methodCall) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
       switch (methodCall.method) {
         case "eventGetOccurrences":
           return 1;
@@ -125,7 +130,8 @@ void main() {
 
   /// Clean up
   tearDown(() {
-    channel.setMockMethodCallHandler(null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
   });
 
   test('testing eventGetOccurences method', () async {
@@ -249,11 +255,19 @@ void main() {
     });
   });
 
-  test('testing getAllDisplayUnits method', () async {
-    await CleverTapPlugin.getAllDisplayUnits().then((unitList) {
-      expect(unitList, testList);
-    });
-  });
+  // getAllDisplayUnits() calls native only when Platform.isAndroid or isIOS is
+  // true. `flutter test` runs on the computer, never on a phone, so those are
+  // always false and the native path cannot be tested here.
+  test(
+    'testing getAllDisplayUnits method returns null on other hosts',
+    () async {
+      final unitList = await CleverTapPlugin.getAllDisplayUnits();
+      expect(unitList, isNull);
+    },
+    skip: (Platform.isAndroid || Platform.isIOS)
+        ? 'this host is Android or iOS'
+        : false,
+  );
 
   test('testing getDisplayUnitForId method', () async {
     await CleverTapPlugin.getDisplayUnitForId(mockString).then((unitMap) {

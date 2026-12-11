@@ -1,6 +1,5 @@
 package com.clevertap.clevertap_plugin
 
-import com.clevertap.android.sdk.inapp.InAppActionType
 import io.flutter.plugin.common.StandardMessageCodec
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -12,9 +11,16 @@ import org.junit.Test
 /**
  * Utils.toCodecValue: every plain JSON value the plugin sends to Dart must be one the Flutter codec
  * can encode. The push primer's JSON holds the SDK enum InAppActionType.CLOSE (CTLocalInApp.kt,
- * SDK 8.6.0); unconverted, the codec threw and the app crashed.
+ * SDK 8.6.0); unconverted, the codec threw and the app crashed. Since SDK 9.0.0 that enum is
+ * SDK-internal, so this test uses a stand-in enum shaped the same way (toString is the payload id).
  */
 class CodecValueTest {
+
+    private enum class InAppActionType(private val stringValue: String) {
+        CLOSE("close");
+
+        override fun toString(): String = stringValue
+    }
 
     private val codec = StandardMessageCodec.INSTANCE
 

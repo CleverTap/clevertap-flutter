@@ -5,7 +5,6 @@ import android.util.Log
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateException
 import com.clevertap.android.sdk.inapp.customtemplates.FunctionPresenter
-import com.clevertap.android.sdk.inapp.customtemplates.JsonTemplatesProducer
 import com.clevertap.android.sdk.inapp.customtemplates.TemplateProducer
 import com.clevertap.android.sdk.inapp.customtemplates.TemplatePresenter
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.FunctionContext
@@ -63,7 +62,7 @@ object ClevertapCustomTemplates {
             val jsonDefinitions = readAsset(context, jsonAsset)
             // The SDK calls the producer once per account, with that account's config.
             CleverTapAPI.registerCustomInAppTemplates(TemplateProducer { ctConfig ->
-                JsonTemplatesProducer(
+                Utils.jsonTemplatesProducer(
                     jsonDefinitions,
                     templatePresenter(ctConfig.accountId),
                     functionPresenter(ctConfig.accountId)

@@ -3,7 +3,7 @@
 #
 Pod::Spec.new do |s|
   s.name                     = 'clevertap_plugin'
-  s.version                  = '4.5.0'
+  s.version                  = '5.0.0'
   s.summary                  = 'CleverTap Flutter plugin.'
   s.description              = <<-DESC
                                The CleverTap iOS SDK for App Analytics and Engagement.
@@ -21,7 +21,7 @@ Pod::Spec.new do |s|
   s.source_files             = 'clevertap_plugin/Sources/clevertap_plugin/**/*.{h,m}'
   s.public_header_files      = 'clevertap_plugin/Sources/clevertap_plugin/include/clevertap_plugin/*.h'
   s.dependency               'Flutter'
-  s.dependency               'CleverTap-iOS-SDK', '7.9.0'
-  s.ios.deployment_target    = '9.0'
+  s.dependency               'CleverTap-iOS-SDK', '7.9.2'
+  s.ios.deployment_target    = '15.0'
 end
 

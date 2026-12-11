@@ -107,7 +107,7 @@ class CleverTapPlugin {
   static const libName = 'Flutter';
 
   static const libVersion =
-      40500; // If the current version is X.X.X then pass as X0X0X
+      50000; // If the current version is X.X.X then pass as X0X0X
 
   CleverTapPlugin._internal() {
     /// Set the CleverTap Flutter library name and the current version for version tracking
@@ -790,7 +790,7 @@ class CleverTapPlugin {
       bool showBadge,
       String sound) async {
     return await _dartToNativeMethodChannel
-        .invokeMethod('createNotificationChannelWithGroupId', {
+        .invokeMethod('createNotificationChannelWithGroupIdAndSound', {
       'channelId': channelId,
       'channelName': channelName,
       'channelDescription': channelDescription,
@@ -1203,6 +1203,8 @@ class CleverTapPlugin {
   /// Suspends display of InApp Notifications.
   /// The InApp Notifications are queued once this method is called
   /// and will be displayed once resumeInAppNotifications() is called.
+  /// Queued InApp Notifications are kept only for the current session. They are dropped when a new
+  /// session starts (app start, return after more than 20 minutes, or a different user logs in).
   static Future<void> suspendInAppNotifications() async {
     return await _dartToNativeMethodChannel
         .invokeMethod('suspendInAppNotifications', {});
@@ -1228,7 +1230,8 @@ class CleverTapPlugin {
   /// Resumes display of InApp Notifications.
   /// If suspendInAppNotifications() was called previously, calling this method will instantly show
   /// all queued InApp Notifications and also resume InApp Notifications on events raised after this
-  /// method is called.
+  /// method is called. Notifications queued in an earlier session are not shown, because the queue is
+  /// cleared when a new session starts.
   /// If discardInAppNotifications() was called previously, calling this method will only resume
   /// InApp Notifications on events raised after this method is called.
   static Future<void> resumeInAppNotifications() async {
@@ -2525,6 +2528,8 @@ class CleverTapInstance {
   /// Suspends display of InApp Notifications.
   /// The InApp Notifications are queued once this method is called
   /// and will be displayed once resumeInAppNotifications() is called.
+  /// Queued InApp Notifications are kept only for the current session. They are dropped when a new
+  /// session starts (app start, return after more than 20 minutes, or a different user logs in).
   Future<void> suspendInAppNotifications() async {
     return await _invoke('suspendInAppNotifications', {});
   }
@@ -2532,7 +2537,8 @@ class CleverTapInstance {
   /// Resumes display of InApp Notifications.
   /// If suspendInAppNotifications() was called previously, calling this method will instantly show
   /// all queued InApp Notifications and also resume InApp Notifications on events raised after this
-  /// method is called.
+  /// method is called. Notifications queued in an earlier session are not shown, because the queue is
+  /// cleared when a new session starts.
   /// If discardInAppNotifications() was called previously, calling this method will only resume
   /// InApp Notifications on events raised after this method is called.
   Future<void> resumeInAppNotifications() async {
