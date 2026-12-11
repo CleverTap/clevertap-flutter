@@ -19,7 +19,7 @@
 
 **Breaking Changes**
 * **[All Platforms]**
-  * The minimum Flutter version is now **3.24.0** (Dart 3.5), previously 1.17.0. On Flutter older than 3.35, set `compileSdk` 35+, Android Gradle Plugin 8.1.1+, Kotlin Gradle plugin 1.8.22+ and `minSdk` 23+ in your app, because Flutter's defaults are lower. On Flutter older than 3.50, set iOS 15.0 as described below.
+  * The minimum Flutter version is now **3.24.0** (Dart 3.5), previously 1.17.0. On Flutter older than 3.35, set `compileSdk` 35+, Gradle 8.0+, Android Gradle Plugin 8.1.1+, Kotlin Gradle plugin 1.8.22+ and `minSdk` 23+ in your app, because Flutter's defaults are lower. On Flutter older than 3.50, set iOS 15.0 as described below.
 
 * **[iOS Platform]**
   * The minimum iOS version is now **iOS 15.0** (previously iOS 9.0 for CocoaPods and iOS 13.0 for Swift Package Manager). Set `platform :ios, '15.0'` in your app's `ios/Podfile`, raise the Runner target's deployment target to 15.0, and force `IPHONEOS_DEPLOYMENT_TARGET` to `15.0` in `post_install` after `flutter_additional_ios_build_settings`, as Xcode 27 refuses to build anything lower. See [Integrate-iOS](doc/Integrate-iOS.md).
@@ -31,13 +31,14 @@
     ```
 
 * **[Android Platform]**
-  * Kotlin code in your app that calls the CleverTap Android SDK directly may need null-safety fixes. Android SDK 9.0.0 marks values that can be null as `T?`, for example `CleverTapAPI.getDefaultInstance()`, `CleverTapInstanceConfig.createInstance()` and the plugin's `CleverTapLaunchConfig.config`. Java code is not affected. See the [Android SDK 9.0.0 upgrade guide](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/UPGRADING_TO_9.0.0.md).
+  * Kotlin code in your app that calls the CleverTap Android SDK directly may need null-safety fixes. Android SDK 9.0.0 marks values that can be null as `T?`, for example `CleverTapInstanceConfig.createInstance()`, `CleverTapAPI.instanceWithConfig()`, `cleverTapID` and the plugin's `CleverTapLaunchConfig.config`. Java code is not affected. See the [Android SDK 9.0.0 upgrade guide](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/UPGRADING_TO_9.0.0.md).
   * The plugin's Android module now declares `minSdk` 23, the same as the CleverTap Android SDK. If your app uses `tools:overrideLibrary="com.clevertap.android.sdk"` to support an older Android version, also add `com.clevertap.clevertap_plugin` to it.
   * ExoPlayer (`com.google.android.exoplayer2`) is no longer supported. **Add AndroidX Media3 to your app's `android/app/build.gradle` before updating.** Without Media3, video and audio In-Apps are not shown, and App Inbox messages with video or audio are removed from the device. See [Migrating from ExoPlayer to Media3](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
 
 **Bug Fixes**
 * **[Android Platform]**
   * Fixes client-side In-Apps not being removed when the server sends an empty list.
+  * Accounts created with `createInstance` after the app has started now send App Launched and can show In-Apps right away, instead of waiting until the app next comes to the foreground.
   * Fixes a stopped In-App campaign being shown again on a later app start. In-Apps waiting in the SDK's saved queue are now removed when a new session starts: when the app starts, when the user comes back after more than 20 minutes, or when `onUserLogin` switches to a different user. This is the same as the iOS SDK. In-Apps that were waiting when the session ended are no longer shown in the next session.
   * Fixes two SDK instances being created for the same account when it is first used from two threads at the same time, for example from a push receiver and the app.
   * Product Config and Feature Flag calls no longer fail with a `PlatformException` when the account has no controller, for example an analytics-only account. Product Config getters return `null`, `getFeatureFlag` returns the default value you pass, and other calls do nothing.
@@ -50,7 +51,7 @@
   * Fixes In-App layouts on foldable iPhones to fit the active screen and avoid system UI. HTML In-Apps now resize correctly on rotation and unfolding, with close buttons positioned safely.
   * Fixes a full screen HTML In-App being pushed up under the status bar.
   * Fixes an Advanced In-App Builder Footer showing at a different height on iOS 26 and iOS 27.
-  * Fixes App Inbox presentation under the `UIScene` lifecycle. `ct_keyWindow` now picks the key window from the foreground-active `UIWindowScene` instead of the deprecated application-level `keyWindow`.
+  * Fixes App Inbox presentation under the `UIScene` lifecycle. App Inbox now opens on the key window of the foreground scene.
 
 ### Version 4.5.0 *(3 December 2026)*
 -------------------------------------------

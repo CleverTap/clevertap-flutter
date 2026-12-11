@@ -90,7 +90,7 @@ If your app uses the `UIScene` lifecycle (a `SceneDelegate` with a `UIApplicatio
   ```swift
   override func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
       super.scene(scene, willConnectTo: session, options: connectionOptions)
-      CleverTapPlugin.sharedInstance()?.sceneWillConnect(withOptions: connectionOptions)
+      CleverTapPlugin.sharedInstance()?.sceneWillConnect(with: connectionOptions)
   }
   ```
 
